@@ -442,9 +442,14 @@ async function startCall(slotId,t){if(CALL)return;const c=CH.c,me=user.uid,cid=C
   if(kind!="fmon"){const tr=C.stream?C.stream.getTracks():[];if(tr.length)tr.forEach(k=>pc.addTrack(k,C.stream));else if(kind=="main"){pc.addTransceiver("video",{direction:"recvonly"});pc.addTransceiver("audio",{direction:"recvonly"})}}
   pc.onicecandidate=e=>{if(e.candidate)send("ice",e.candidate.toJSON(),psid)};
   pc.ontrack=e=>{if(kind=="main"){$("#rv").srcObject=e.streams[0];st.textContent=""}else if(kind=="fmon")addTile(uid,e.streams[0])};
-  pc.onconnectionstatechange=()=>{if(pc.connectionState=="failed"&&kind=="main")st.textContent="تعذر الاتصال المباشر على هذه الشبكة، جرّب شبكة أخرى أو أعد الدخول"};return P};
+  pc.onconnectionstatechange=()=>{const cs=pc.connectionState;if(cs=="connected"){P.rec=0;P.n=0;if(kind=="main"&&st.textContent.includes("إعادة"))st.textContent=""}
+   else if(cs=="failed")recover(P);else if(cs=="disconnected"){if(kind=="main")st.textContent="جارٍ إعادة الاتصال...";setTimeout(()=>{if(peers[psid]===P&&P.pc.connectionState!="connected")recover(P)},3000)}};return P};
+ const recover=P=>{if(P.rec||C.stop)return;P.rec=1;const tryR=async()=>{if(C.stop||peers[P.sid]!==P||P.pc.connectionState=="connected"){P.rec=0;P.n=0;return}
+   P.n=(P.n||0)+1;if(P.kind=="main")st.textContent="جارٍ إعادة الاتصال...";if(P.n>1){try{P.pc.setConfiguration({iceServers:ICE,iceTransportPolicy:"relay"})}catch(e){}}
+   if(P.off){try{P.pc.restartIce();const of=await P.pc.createOffer({iceRestart:true});await P.pc.setLocalDescription(of);send("offer",of,P.sid)}catch(e){}}
+   if(P.n<6)setTimeout(tryR,7000);else{P.rec=0;if(P.kind=="main")st.textContent="تعذر الاتصال المباشر على هذه الشبكة، جرّب شبكة أخرى أو أعد الدخول"}};tryR()};
  const drop=psid=>{const p=peers[psid];if(p){try{p.pc.close()}catch(e){}delete peers[psid];if(p.kind=="fmon"){const v=document.getElementById("t_"+p.uid);if(v)v.parentNode.remove()}}};
- const offer=async P=>{const of=await P.pc.createOffer();await P.pc.setLocalDescription(of);send("offer",of,P.sid)};
+ const offer=async P=>{P.off=1;const of=await P.pc.createOffer();await P.pc.setLocalDescription(of);send("offer",of,P.sid)};
  const flush=P=>{P.rd=true;P.ice.splice(0).forEach(x=>P.pc.addIceCandidate(x).catch(()=>{}))};
  const handle=async s=>{const o=s.payload||{};if(s.sender_id==me)return;
   if(s.kind=="bye"){drop(o.sid);delete C.seen[s.sender_id];return}
