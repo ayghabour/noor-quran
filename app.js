@@ -80,12 +80,12 @@ function nxt(d){const p=LS.g("pend",null);LS.s("pend",null);return p||d}
 function login(adminMode){
  $("#tabs").innerHTML="";const h=$("#hud");if(h)h.remove();
  view("نور القرآن",`<section class="hero"><div class="hello">أهلاً بك</div><div class="bism">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div><p>منصة تعليم القرآن الكريم وعلومه للأطفال</p></section>`+(adminMode?
- `<div class="card"><h2>دخول المدير</h2><input id="ae" type="email" placeholder="البريد الإلكتروني" dir="ltr"><input id="ap" type="password" placeholder="كلمة السر" dir="ltr"><button class="btn" id="ago">دخول</button><button class="btn alt" id="aback">رجوع</button><div id="lerr" style="color:#c62828"></div></div>`:
+ `<div class="card"><h2>دخول المدير</h2><input id="ae" type="text" autocapitalize="none" autocomplete="username" placeholder="اسم المستخدم أو البريد" dir="ltr"><input id="ap" type="password" placeholder="كلمة السر" dir="ltr"><button class="btn" id="ago">دخول</button><button class="btn alt" id="aback">رجوع</button><div id="lerr" style="color:#c62828"></div></div>`:
  `<div class="card"><h2>من أنت؟</h2><input id="nm" placeholder="اكتب اسمك"><input id="pw" type="password" placeholder="كلمة السر (٦ أحرف أو أرقام على الأقل)" dir="ltr">
  <button class="btn" id="go">ابدأ رحلتي</button><button class="btn alt" id="adm">دخول المدير</button><button class="btn alt" id="tch">دخول المعلم</button><div id="lerr" style="color:#c62828"></div>
  <small style="color:#888;display:block">${SNOTE}</small><small style="color:#888">أول مرة؟ اكتب اسمك وكلمة سر تختارها وسيُنشأ حسابك. تقدّمك يُحفظ ويظهر على أي جهاز.</small></div>`),null);
  const err=m=>{$("#lerr").textContent=m};
- if(adminMode){$("#aback").onclick=()=>login();$("#ago").onclick=async()=>{err("");try{const j=await SB.signIn($("#ae").value.trim(),$("#ap").value);const pr=await SB.q("/rest/v1/profiles?select=name,role&id=eq."+j.user.id);if(!pr[0]||pr[0].role!="admin"){SB.signOut();return err("هذا الحساب ليس مديراً")}user={name:"المدير",role:"admin",uid:j.user.id};LS.s("user",user);go(nxt("admin"))}catch(e){err("بيانات الدخول غير صحيحة")}};return}
+ if(adminMode){$("#aback").onclick=()=>login();$("#ago").onclick=async()=>{err("");try{const j=await SB.signIn((v=>v.includes("@")?v:v.toLowerCase()+"@noorquran.app")($("#ae").value.trim()),$("#ap").value);const pr=await SB.q("/rest/v1/profiles?select=name,role&id=eq."+j.user.id);if(!pr[0]||pr[0].role!="admin"){SB.signOut();return err("هذا الحساب ليس مديراً")}user={name:"المدير",role:"admin",uid:j.user.id};LS.s("user",user);go(nxt("admin"))}catch(e){err("بيانات الدخول غير صحيحة")}};return}
  $("#adm").onclick=()=>login(true);$("#tch").onclick=loginT;
  $("#go").onclick=async()=>{err("");const n=$("#nm").value.trim(),p=$("#pw").value;if(!n)return err("اكتب اسمك");if(p.length<6)return err("كلمة السر لازم ٦ على الأقل");
   const em=SB.stuEmail(n);$("#go").disabled=true;let j;
