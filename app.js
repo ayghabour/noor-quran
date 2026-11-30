@@ -77,16 +77,18 @@ async function route(){
 window.onhashchange=()=>{closeSheet();route()};
 /* ---------- login ---------- */
 function nxt(d){const p=LS.g("pend",null);LS.s("pend",null);return p||d}
-function login(adminMode){
+function login(mode){const adminMode=mode===true||mode==="admin";
  $("#tabs").innerHTML="";const h=$("#hud");if(h)h.remove();
+ if(!mode)return view("نور القرآن",`<section class="hero"><div class="hello">أهلاً بك</div><div class="bism">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div><p>منصة تعليم القرآن الكريم وعلومه للأطفال</p></section><h2 class="sec">من أنت؟ اختر دورك</h2><div class="grid"><div class="tile t1" id="r_stu"><div class="ic" style="font-size:34px">🎒</div><b>طالب</b><small>ابدأ التعلّم</small></div><div class="tile t2" id="r_tch"><div class="ic" style="font-size:34px">👨‍🏫</div><b>معلم</b><small>دخول أو تسجيل</small></div><div class="tile t3" id="r_sup"><div class="ic" style="font-size:34px">🛡️</div><b>مشرف</b><small>دخول المشرفين</small></div><div class="tile t4" id="r_adm"><div class="ic" style="font-size:34px">⚙️</div><b>مدير</b><small>لوحة الإدارة</small></div></div><small style="color:#888;display:block;text-align:center;margin:10px">${SNOTE}</small>`,null),
+  $("#r_stu").onclick=()=>login("stu"),$("#r_tch").onclick=()=>loginT(),$("#r_sup").onclick=()=>loginT("sup"),$("#r_adm").onclick=()=>login("admin"),undefined;
  view("نور القرآن",`<section class="hero"><div class="hello">أهلاً بك</div><div class="bism">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div><p>منصة تعليم القرآن الكريم وعلومه للأطفال</p></section>`+(adminMode?
  `<div class="card"><h2>دخول المدير</h2><input id="ae" type="text" autocapitalize="none" autocomplete="username" placeholder="اسم المستخدم أو البريد" dir="ltr"><input id="ap" type="password" placeholder="كلمة السر" dir="ltr"><button class="btn" id="ago">دخول</button><button class="btn alt" id="aback">رجوع</button><div id="lerr" style="color:#c62828"></div></div>`:
  `<div class="card"><h2>من أنت؟</h2><input id="nm" placeholder="اكتب اسمك"><input id="pw" type="password" placeholder="كلمة السر (٦ أحرف أو أرقام على الأقل)" dir="ltr">
- <button class="btn" id="go">ابدأ رحلتي</button><button class="btn alt" id="adm">دخول المدير</button><button class="btn alt" id="tch">دخول المعلم</button><div id="lerr" style="color:#c62828"></div>
+ <button class="btn" id="go">ابدأ رحلتي</button><button class="btn alt" id="bk0">رجوع</button><div id="lerr" style="color:#c62828"></div>
  <small style="color:#888;display:block">${SNOTE}</small><small style="color:#888">أول مرة؟ اكتب اسمك وكلمة سر تختارها وسيُنشأ حسابك. تقدّمك يُحفظ ويظهر على أي جهاز.</small></div>`),null);
  const err=m=>{$("#lerr").textContent=m};
  if(adminMode){$("#aback").onclick=()=>login();$("#ago").onclick=async()=>{err("");try{const j=await SB.signIn((v=>v.includes("@")?v:v.toLowerCase()+"@noorquran.app")($("#ae").value.trim()),$("#ap").value);const pr=await SB.q("/rest/v1/profiles?select=name,role&id=eq."+j.user.id);if(!pr[0]||pr[0].role!="admin"){SB.signOut();return err("هذا الحساب ليس مديراً")}user={name:"المدير",role:"admin",uid:j.user.id};LS.s("user",user);go(nxt("admin"))}catch(e){err("بيانات الدخول غير صحيحة")}};return}
- $("#adm").onclick=()=>login(true);$("#tch").onclick=loginT;
+ $("#bk0").onclick=()=>login();
  $("#go").onclick=async()=>{err("");const n=$("#nm").value.trim(),p=$("#pw").value;if(!n)return err("اكتب اسمك");if(p.length<6)return err("كلمة السر لازم ٦ على الأقل");
   const em=SB.stuEmail(n);$("#go").disabled=true;let j;
   try{try{j=await SB.signIn(em,p)}catch(e){if(e.status==400||e.status==401){try{j=await SB.signUp(em,p,n)}catch(e2){$("#go").disabled=false;return err(/registered|exists/i.test(e2.message)?"الاسم مستخدم وكلمة السر غير صحيحة":"تعذر إنشاء الحساب: "+e2.message)}}else throw e}
@@ -291,17 +293,22 @@ function recSrc(s,a,whole){const id=LS.g("rec",RECITERS[0].id),r=RECITERS.find(x
 /* ---------- teachers, chats, live session ---------- */
 const rpc=(n,b)=>SB.q("/rest/v1/rpc/"+n,{m:"POST",b:b||{}});
 const fdt=d=>new Date(d).toLocaleString("ar-EG",{weekday:"long",day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"});
-function loginT(){
+function loginT(sup){sup=sup==="sup";
  $("#tabs").innerHTML="";const h=$("#hud");if(h)h.remove();
- view("دخول المعلم",`<section class="hero"><div class="hello">دخول المعلمين</div><p>معلم جديد؟ اكتب اسمك وكلمة سر تختارها وسيُنشأ حسابك، ثم ينتظر موافقة المدير. (المشرفون يدخلون من هنا أيضاً)</p></section><div class="card"><input id="nm" placeholder="اسم المستخدم"><input id="pw" type="password" placeholder="كلمة السر" dir="ltr"><button class="btn" id="go">دخول / تسجيل</button><button class="btn alt" id="bk">رجوع</button><div id="lerr" style="color:#c62828"></div></div>`,null);
+ view(sup?"دخول المشرف":"دخول المعلم",`<section class="hero"><div class="hello">${sup?"دخول المشرفين":"دخول المعلمين"}</div><p>${sup?"أدخل اسم المستخدم وكلمة السر التي أعطاك إياها المدير.":"معلم جديد؟ اكتب اسمك وكلمة سر تختارها وسيُنشأ حسابك، ثم ينتظر موافقة المدير. إن كان لديك حساب اكتب نفس الاسم والكلمة للدخول."}</p></section><div class="card"><input id="nm" placeholder="اسم المستخدم"><input id="pw" type="password" placeholder="كلمة السر (٦ على الأقل)" dir="ltr"><button class="btn" id="go">${sup?"دخول":"دخول / تسجيل"}</button><button class="btn alt" id="bk">رجوع</button><div id="lerr" style="color:#c62828"></div></div>`,null);
  const err=m=>{$("#lerr").textContent=m};$("#bk").onclick=()=>login();
  $("#go").onclick=async()=>{err("");const n=$("#nm").value.trim(),p=$("#pw").value;if(!n||p.length<6)return err("اكتب الاسم وكلمة سر ٦ على الأقل");
-  const em="t"+SB.hex(n.toLowerCase())+"@noorquran.app";$("#go").disabled=true;let j;
-  try{try{j=await SB.signIn(em,p)}catch(e){if(e.status==400||e.status==401){try{j=await SB.signUp(em,p,n)}catch(e2){$("#go").disabled=false;return err("الاسم مستخدم وكلمة السر غير صحيحة")}}else throw e}
-   let pr=await SB.q("/rest/v1/profiles?select=name,role,approved&id=eq."+j.user.id);
-   if(pr[0]&&pr[0].role=="student"){await rpc("register_teacher",{tname:n});pr=await SB.q("/rest/v1/profiles?select=name,role,approved&id=eq."+j.user.id)}
-   if(!pr[0]||(pr[0].role!="teacher"&&pr[0].role!="supervisor")){SB.signOut();$("#go").disabled=false;return err("هذا الحساب ليس حساب معلم أو مشرف")}
-  }catch(e){SB.signOut();$("#go").disabled=false;return err("تعذر الدخول: "+e.message)}
+  const em="t"+SB.hex(n.toLowerCase())+"@noorquran.app",b=$("#go");b.disabled=true;err("جاري الدخول...");let j,pr;
+  try{
+   try{j=await SB.signIn(em,p)}catch(e){
+    if(e.status==400||e.status==401){
+     if(sup){b.disabled=false;return err("الاسم أو كلمة السر غير صحيحة")}
+     try{j=await SB.signUp(em,p,n)}catch(e2){b.disabled=false;return err("هذا الاسم مسجّل من قبل وكلمة السر غير صحيحة")}
+    }else throw e}
+   pr=await SB.q("/rest/v1/profiles?select=name,role,approved&id=eq."+j.user.id);
+   if(pr[0]&&pr[0].role=="student"&&!sup){await rpc("register_teacher",{tname:n});pr=await SB.q("/rest/v1/profiles?select=name,role,approved&id=eq."+j.user.id)}
+   if(!pr[0]||(sup?pr[0].role!="supervisor":(pr[0].role!="teacher"&&pr[0].role!="supervisor"))){SB.signOut();b.disabled=false;return err(sup?"هذا الحساب ليس حساب مشرف":"هذا الحساب ليس حساب معلم أو مشرف")}
+  }catch(e){SB.signOut();b.disabled=false;return err("تعذر الدخول: "+(e&&e.message||"حاول مرة أخرى"))}
   user={name:n,role:pr[0].role,uid:j.user.id};LS.s("user",user);go(nxt(user.role=="supervisor"?"chats":"tchome"))}}
 function slotsTxt(a){return (a||[]).map(x=>`<small>🕒 ${fdt(x)}</small>`).join("")}
 async function tchome(){view("المعلم",`<div class="card">جاري التحميل...</div>`,null);const tab=R.tt||"req";
