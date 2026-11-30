@@ -456,9 +456,9 @@ async function startCall(slotId,t){if(CALL)return;const c=CH.c,me=user.uid,cid=C
   else if(s.kind=="answer"&&P){await P.pc.setRemoteDescription(o.d);flush(P)}
   else if(s.kind=="ice"){if(P&&P.rd)P.pc.addIceCandidate(o.d).catch(()=>{});else if(P)P.ice.push(o.d);else(C.pre[o.sid]=C.pre[o.sid]||[]).push(o.d)}};
  await send("hello",null,null);let first=true;
- const poll=async()=>{if(C.stop||C.busy)return;C.busy=1;try{let l=await SB.q(`/rest/v1/rtc_signals?select=id,sender_id,kind,payload&chat_id=eq.${cid}&slot_id=eq.${slotId}&id=gt.${C.last}&order=id.asc`);
+ const poll=async()=>{if(C.stop||C.busy)return;C.busy=1;try{let l=await SB.q(`/rest/v1/rtc_signals?select=id,sender_id,kind,payload&chat_id=eq.${cid}&slot_id=eq.${slotId}&id=gt.${C.last}&created_at=gte.${new Date(Date.now()-3600000).toISOString()}&order=id.asc`);
   if(first){const lh={},bye=new Set();l.forEach(x=>{if(x.kind=="hello")lh[x.sender_id]=x.id;if(x.kind=="bye")bye.add((x.payload||{}).sid)});l=l.filter(x=>x.kind=="hello"?(lh[x.sender_id]==x.id&&!bye.has((x.payload||{}).sid)):x.kind!="bye")}
-  for(const s of l){C.last=Math.max(C.last,s.id);await handle(s)}if(l.length||first){const mx=await SB.q(`/rest/v1/rtc_signals?select=id&chat_id=eq.${cid}&slot_id=eq.${slotId}&order=id.desc&limit=1`);if(mx[0])C.last=Math.max(C.last,mx[0].id)}first=false}catch(e){}C.busy=0};
+  for(const s of l){C.last=Math.max(C.last,s.id);await handle(s)}first=false}catch(e){}C.busy=0};
  C.t1=setInterval(poll,1500);poll();
  C.t2=setInterval(()=>{const left=C.endAt-Date.now();if(left<=0){alert("انتهت مدة الحصة (٣٠ دقيقة)");end();return}$("#ctm").textContent="المتبقي "+toAr(Math.floor(left/60000))+":"+toAr(String(Math.floor(left%60000/1000)).padStart(2,"0"))},1000)}
 async function joinRoute(sid){const s=(await SB.q("/rest/v1/chat_slots?select=chat_id,starts_at&id=eq."+sid).catch(()=>[]))[0];
