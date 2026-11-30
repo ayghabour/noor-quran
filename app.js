@@ -65,31 +65,33 @@ function playVideo(id,title){watched(id);sheet(`<h3>${esc(title||"")}</h3>${vfra
 async function route(){
  const [r,a,b]=(location.hash.slice(1)||"home").split("/");
  $("#logout").style.visibility=user?"visible":"hidden";
- if(!user||r=="login")return login();
+ if(!user||r=="login"){if(r!="login"&&location.hash.length>1)LS.s("pend",location.hash.slice(1));return login()}
  if(!R.cl){R.cl=1;if(user.uid)loadContent().then(()=>{});}
  if(r!="chat")clearInterval(R.pt);bellPoll();
- if(user.role=="admin"&&!["admin","adminreq","chats","chat","notifs","cert","logout"].includes(r))return admin();
- if(user.role=="teacher"&&!["tchome","chats","chat","notifs","cert","logout"].includes(r))return tchome();
+ if(user.role=="admin"&&!["admin","adminreq","chats","chat","notifs","cert","join","logout"].includes(r))return admin();
+ if(user.role=="teacher"&&!["tchome","chats","chat","notifs","cert","join","logout"].includes(r))return tchome();
+ if(user.role=="supervisor"&&!["chats","chat","notifs","join","logout"].includes(r))return chatsView();
  if(user.role=="student"&&r=="tchome")return home();
  await getSurahs().catch(()=>{});
- ({home,quran:()=>a=='list'?quranList():a=='mushaf'?mushaf(b?+b:(+LS.g('mpage',1)||1)):a?reader(+a,b?+b:null):quranChoose(),tafsir:()=>a?tafsirPage(+a):tafsirList(),tajweed:()=>a?lesson(a):tajList(),teacher,game,me:profile,admin,adminreq:()=>reqDetail(a),tchome,chats:chatsView,chat:()=>chatView(a),notifs:notifsView,cert:()=>certView(a)}[r]||home)()}
+ ({home,quran:()=>a=='list'?quranList():a=='mushaf'?mushaf(b?+b:(+LS.g('mpage',1)||1)):a?reader(+a,b?+b:null):quranChoose(),tafsir:()=>a?tafsirPage(+a):tafsirList(),tajweed:()=>a?lesson(a):tajList(),teacher,game,me:profile,admin,adminreq:()=>reqDetail(a),tchome,chats:chatsView,chat:()=>chatView(a),notifs:notifsView,cert:()=>certView(a),join:()=>joinRoute(a)}[r]||home)()}
 window.onhashchange=()=>{closeSheet();route()};
 /* ---------- login ---------- */
+function nxt(d){const p=LS.g("pend",null);LS.s("pend",null);return p||d}
 function login(adminMode){
  $("#tabs").innerHTML="";const h=$("#hud");if(h)h.remove();
  view("نور القرآن",`<section class="hero"><div class="hello">أهلاً بك</div><div class="bism">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div><p>منصة تعليم القرآن الكريم وعلومه للأطفال</p></section>`+(adminMode?
  `<div class="card"><h2>دخول المدير</h2><input id="ae" type="email" placeholder="البريد الإلكتروني" dir="ltr"><input id="ap" type="password" placeholder="كلمة السر" dir="ltr"><button class="btn" id="ago">دخول</button><button class="btn alt" id="aback">رجوع</button><div id="lerr" style="color:#c62828"></div></div>`:
  `<div class="card"><h2>من أنت؟</h2><input id="nm" placeholder="اكتب اسمك"><input id="pw" type="password" placeholder="كلمة السر (٦ أحرف أو أرقام على الأقل)" dir="ltr">
  <button class="btn" id="go">ابدأ رحلتي</button><button class="btn alt" id="adm">دخول المدير</button><button class="btn alt" id="tch">دخول المعلم</button><div id="lerr" style="color:#c62828"></div>
- <small style="color:#888">أول مرة؟ اكتب اسمك وكلمة سر تختارها وسيُنشأ حسابك. تقدّمك يُحفظ ويظهر على أي جهاز.</small></div>`),null);
+ <small style="color:#888;display:block">${SNOTE}</small><small style="color:#888">أول مرة؟ اكتب اسمك وكلمة سر تختارها وسيُنشأ حسابك. تقدّمك يُحفظ ويظهر على أي جهاز.</small></div>`),null);
  const err=m=>{$("#lerr").textContent=m};
- if(adminMode){$("#aback").onclick=()=>login();$("#ago").onclick=async()=>{err("");try{const j=await SB.signIn($("#ae").value.trim(),$("#ap").value);const pr=await SB.q("/rest/v1/profiles?select=name,role&id=eq."+j.user.id);if(!pr[0]||pr[0].role!="admin"){SB.signOut();return err("هذا الحساب ليس مديراً")}user={name:"المدير",role:"admin",uid:j.user.id};LS.s("user",user);go("admin")}catch(e){err("بيانات الدخول غير صحيحة")}};return}
+ if(adminMode){$("#aback").onclick=()=>login();$("#ago").onclick=async()=>{err("");try{const j=await SB.signIn($("#ae").value.trim(),$("#ap").value);const pr=await SB.q("/rest/v1/profiles?select=name,role&id=eq."+j.user.id);if(!pr[0]||pr[0].role!="admin"){SB.signOut();return err("هذا الحساب ليس مديراً")}user={name:"المدير",role:"admin",uid:j.user.id};LS.s("user",user);go(nxt("admin"))}catch(e){err("بيانات الدخول غير صحيحة")}};return}
  $("#adm").onclick=()=>login(true);$("#tch").onclick=loginT;
  $("#go").onclick=async()=>{err("");const n=$("#nm").value.trim(),p=$("#pw").value;if(!n)return err("اكتب اسمك");if(p.length<6)return err("كلمة السر لازم ٦ على الأقل");
   const em=SB.stuEmail(n);$("#go").disabled=true;let j;
   try{try{j=await SB.signIn(em,p)}catch(e){if(e.status==400||e.status==401){try{j=await SB.signUp(em,p,n)}catch(e2){$("#go").disabled=false;return err(/registered|exists/i.test(e2.message)?"الاسم مستخدم وكلمة السر غير صحيحة":"تعذر إنشاء الحساب: "+e2.message)}}else throw e}
   }catch(e){$("#go").disabled=false;return err("تعذر الاتصال، حاول مرة أخرى")}
-  user={name:n,role:"student",uid:j.user.id};LS.s("user",user);await pullProg();await loadContent();const pp=P();touchStreak(pp);saveP(pp);go("home")}}
+  user={name:n,role:"student",uid:j.user.id};LS.s("user",user);await pullProg();await loadContent();const pp=P();touchStreak(pp);saveP(pp);go(nxt("home"))}}
 /* ---------- home ---------- */
 function home(){const p=P(),l=p.last,si=l&&surahs&&surahs.find(x=>x.number==l.s);
  view("نور القرآن",`<section class="hero"><div class="hello">السلام عليكم يا ${esc(user.name)}</div><div class="bism">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>
@@ -214,7 +216,7 @@ function teacher(){view("طلب معلم أونلاين",`<div class="card"><h2>
  <input id="t_ph" type="tel" placeholder="رقم الهاتف (يراه المدير فقط)" dir="ltr"><b>الأوقات المناسبة للحصة (اختر وقتاً واحداً على الأقل)</b><input id="t_s1" type="datetime-local"><input id="t_s2" type="datetime-local"><input id="t_s3" type="datetime-local"><textarea id="t_nt" rows="2" placeholder="ملاحظات (اختياري)"></textarea>
  <button class="btn" id="t_go">إرسال الطلب</button></div>`,"home");
  $("#t_go").onclick=async()=>{const r={name:$("#t_name").value,age:$("#t_age").value,g:$("#t_g").value,mem:$("#t_mem").value,lv:$("#t_lv").value,ph:$("#t_ph").value,nt:$("#t_nt").value};
-  const sl=["t_s1","t_s2","t_s3"].map(i=>$("#"+i).value).filter(Boolean).map(x=>new Date(x).toISOString());if(!r.name||!r.age||!r.g||!r.mem||!r.lv||!r.ph||!sl.length)return alert("من فضلك أكمل كل البيانات واختر وقتاً واحداً على الأقل");
+  const sl=["t_s1","t_s2","t_s3"].map(i=>$("#"+i).value).filter(Boolean).map(x=>new Date(x).toISOString());if(hasContact(r.nt))return alert(BLK);if(!r.name||!r.age||!r.g||!r.mem||!r.lv||!r.ph||!sl.length)return alert("من فضلك أكمل كل البيانات واختر وقتاً واحداً على الأقل");
   if(!user.uid)return alert("سجّل دخولك بحسابك أولاً");
   $("#t_go").disabled=true;
   try{await SB.q("/rest/v1/requests",{m:"POST",h:{Prefer:"return=minimal"},b:{user_id:user.uid,name:r.name,age:+r.age,gender:r.g,memorized:r.mem,level:r.lv,phone:r.ph,student_note:r.nt,by_name:user.name,status:"جديد",slots:sl}})}catch(e){$("#t_go").disabled=false;return alert("تعذر إرسال الطلب: "+e.message)}
@@ -292,16 +294,16 @@ const rpc=(n,b)=>SB.q("/rest/v1/rpc/"+n,{m:"POST",b:b||{}});
 const fdt=d=>new Date(d).toLocaleString("ar-EG",{weekday:"long",day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"});
 function loginT(){
  $("#tabs").innerHTML="";const h=$("#hud");if(h)h.remove();
- view("دخول المعلم",`<section class="hero"><div class="hello">دخول المعلمين</div><p>معلم جديد؟ اكتب اسمك وكلمة سر تختارها وسيُنشأ حسابك، ثم ينتظر موافقة المدير.</p></section><div class="card"><input id="nm" placeholder="اسم المستخدم"><input id="pw" type="password" placeholder="كلمة السر" dir="ltr"><button class="btn" id="go">دخول / تسجيل</button><button class="btn alt" id="bk">رجوع</button><div id="lerr" style="color:#c62828"></div></div>`,null);
+ view("دخول المعلم",`<section class="hero"><div class="hello">دخول المعلمين</div><p>معلم جديد؟ اكتب اسمك وكلمة سر تختارها وسيُنشأ حسابك، ثم ينتظر موافقة المدير. (المشرفون يدخلون من هنا أيضاً)</p></section><div class="card"><input id="nm" placeholder="اسم المستخدم"><input id="pw" type="password" placeholder="كلمة السر" dir="ltr"><button class="btn" id="go">دخول / تسجيل</button><button class="btn alt" id="bk">رجوع</button><div id="lerr" style="color:#c62828"></div></div>`,null);
  const err=m=>{$("#lerr").textContent=m};$("#bk").onclick=()=>login();
  $("#go").onclick=async()=>{err("");const n=$("#nm").value.trim(),p=$("#pw").value;if(!n||p.length<6)return err("اكتب الاسم وكلمة سر ٦ على الأقل");
   const em="t"+SB.hex(n.toLowerCase())+"@noorquran.app";$("#go").disabled=true;let j;
   try{try{j=await SB.signIn(em,p)}catch(e){if(e.status==400||e.status==401){try{j=await SB.signUp(em,p,n)}catch(e2){$("#go").disabled=false;return err("الاسم مستخدم وكلمة السر غير صحيحة")}}else throw e}
    let pr=await SB.q("/rest/v1/profiles?select=name,role,approved&id=eq."+j.user.id);
    if(pr[0]&&pr[0].role=="student"){await rpc("register_teacher",{tname:n});pr=await SB.q("/rest/v1/profiles?select=name,role,approved&id=eq."+j.user.id)}
-   if(!pr[0]||pr[0].role!="teacher"){SB.signOut();$("#go").disabled=false;return err("هذا الحساب ليس حساب معلم")}
+   if(!pr[0]||(pr[0].role!="teacher"&&pr[0].role!="supervisor")){SB.signOut();$("#go").disabled=false;return err("هذا الحساب ليس حساب معلم أو مشرف")}
   }catch(e){SB.signOut();$("#go").disabled=false;return err("تعذر الدخول: "+e.message)}
-  user={name:n,role:"teacher",uid:j.user.id};LS.s("user",user);go("tchome")}}
+  user={name:n,role:pr[0].role,uid:j.user.id};LS.s("user",user);go(nxt(user.role=="supervisor"?"chats":"tchome"))}}
 function slotsTxt(a){return (a||[]).map(x=>`<small>🕒 ${fdt(x)}</small>`).join("")}
 async function tchome(){view("المعلم",`<div class="card">جاري التحميل...</div>`,null);const tab=R.tt||"req";
  let ap=true;try{const p=await SB.q("/rest/v1/profiles?select=approved&id=eq."+user.uid);ap=!!(p[0]&&p[0].approved)}catch(e){}
@@ -319,7 +321,7 @@ async function reportForm(sid,cid){await getSurahs().catch(()=>{});const c=(awai
  <textarea id="r_m" rows="3" placeholder="رسالة تشجيعية">ما شاء الله عليك يا ${esc(sn)}! أحسنت اليوم وأنا فخور بك، واصل بنفس الهمة 🌟</textarea>
  <input id="r_g" placeholder="درجات الطالب في الحصة (مثال: ممتاز ٩/١٠)"><input id="r_n" placeholder="الحفظ الجديد (مثال: البقرة ١–٥)"><input id="r_r" placeholder="المراجعة"><textarea id="r_t" rows="2" placeholder="ملاحظات المعلم"></textarea>
  <select id="r_s"><option value="">السورة الجديدة (يحددها المعلم)</option>${(surahs||[]).map(s=>`<option>${s.name.replace(/^سُورَةُ\s*/,"")}</option>`).join("")}</select><select id="r_c"><option value="">هل أتمّ الطالب حفظ سورة كاملة؟ (اختياري، تصدر له شهادة تلقائياً)</option>${(surahs||[]).map(s=>`<option>${s.name.replace(/^سُورَةُ\s*/,"")}</option>`).join("")}</select><button class="btn" id="r_go">إرسال التقرير</button></div>`,null);$("#tabs").innerHTML="";
- $("#r_go").onclick=async()=>{const r={motivation:$("#r_m").value.trim(),grades:$("#r_g").value.trim(),new_memo:$("#r_n").value.trim(),review:$("#r_r").value.trim(),notes:$("#r_t").value.trim(),next_surah:$("#r_s").value,completed_surah:$("#r_c").value||null};if(!r.motivation||!r.grades||!r.next_surah)return alert("أكمل الرسالة التشجيعية والدرجات والسورة الجديدة");
+ $("#r_go").onclick=async()=>{const r={motivation:$("#r_m").value.trim(),grades:$("#r_g").value.trim(),new_memo:$("#r_n").value.trim(),review:$("#r_r").value.trim(),notes:$("#r_t").value.trim(),next_surah:$("#r_s").value,completed_surah:$("#r_c").value||null};if(!r.motivation||!r.grades||!r.next_surah)return alert("أكمل الرسالة التشجيعية والدرجات والسورة الجديدة");if(hasContact([r.motivation,r.grades,r.new_memo,r.review,r.notes].join(" ")))return alert(BLK);
   $("#r_go").disabled=true;try{await SB.q("/rest/v1/session_reports",{m:"POST",h:{Prefer:"return=minimal"},b:{...r,chat_id:cid,slot_id:sid,teacher_id:user.uid,student_id:(await rpc("chat_people",{cid})).student}});
    const tn=/^المعلم (.*) والطالب/.exec(c.title);await SB.q("/rest/v1/chat_msgs",{m:"POST",h:{Prefer:"return=minimal"},b:{chat_id:cid,sender_id:user.uid,body:repText(r,tn?tn[1]:user.name,sn,"")}});toast("تم إرسال التقرير");go("chat/"+cid)}catch(e){$("#r_go").disabled=false;alert("تعذر الإرسال: "+e.message)}}}
 async function studentExtras(){let h="";
@@ -332,8 +334,8 @@ async function studentExtras(){let h="";
  return h}
 async function pickSlot(id,s){try{await rpc("student_pick_slot",{rid:id,ts:s});toast("تم اختيار الوقت، سنرسله للمعلمين");chatsView()}catch(e){alert(e.message)}}
 async function usersPanel(){let l=[];try{l=await SB.q("/rest/v1/profiles?select=id,name,role,approved,created_at&order=created_at.desc")}catch(e){return `<div class="card">${esc(e.message)}</div>`}
- const lab={student:"طالب",teacher:"معلم",admin:"مدير"};
- return await academyCard()+`<div class="card"><h2>إضافة معلم</h2><input id="nt_n" placeholder="اسم المستخدم"><input id="nt_p" type="text" placeholder="كلمة السر (٦ على الأقل)" dir="ltr"><button class="btn" onclick="addTeacher()">إنشاء حساب معلم</button><small>المعلمون يمكنهم أيضاً التسجيل بأنفسهم من «دخول المعلم» وتعتمدهم هنا.</small></div>`+
+ const lab={student:"طالب",teacher:"معلم",admin:"مدير",supervisor:"مشرف"};
+ return await academyCard()+`<div class="card"><h2>إضافة معلم</h2><input id="nt_n" placeholder="اسم المستخدم"><input id="nt_p" type="text" placeholder="كلمة السر (٦ على الأقل)" dir="ltr"><button class="btn" onclick="addTeacher()">إنشاء حساب معلم</button><small>المعلمون يمكنهم أيضاً التسجيل بأنفسهم من «دخول المعلم» وتعتمدهم هنا.</small></div><div class="card"><h2>إضافة مشرف</h2><input id="ns_n" placeholder="اسم المستخدم"><input id="ns_p" type="text" placeholder="كلمة السر (٦ على الأقل)" dir="ltr"><button class="btn" onclick="addSup()">إنشاء حساب مشرف</button><small>بعد الإنشاء عيّنه على مجموعة معلم وطالب من داخل المحادثة (زر 📅).</small></div>`+
  l.map(u=>`<div class="req"><div class="gl">${esc((u.name||"؟")[0])}</div><div style="flex:1"><b>${esc(u.name)}</b><small>${lab[u.role]||u.role}${u.role=="teacher"?(u.approved?" · معتمد":" · بانتظار الاعتماد"):""}</small></div>${u.role=="admin"?"":`<span class="act" style="gap:6px">${u.role=="teacher"?`<button class="btn ${u.approved?"alt":""}" style="width:auto;padding:6px 10px" onclick="setAp('${u.id}',${!u.approved})">${u.approved?"إيقاف":"اعتماد"}</button>`:""}<button class="btn alt" style="width:auto;padding:6px 10px" onclick="setPw('${u.id}')">كلمة السر</button></span>`}</div>`).join("")}
 async function setPw(id){const p=prompt("كلمة السر الجديدة (٦ أحرف على الأقل)");if(!p)return;try{await rpc("admin_set_password",{uid:id,pw:p});toast("تم تغيير كلمة السر")}catch(e){alert(/short/.test(e.message)?"كلمة السر قصيرة":e.message)}}
 async function setAp(id,ok){try{await rpc("admin_set_approved",{uid:id,ok});adminView()}catch(e){alert(e.message)}}
@@ -360,9 +362,9 @@ async function sendOffers(id){const t=[...document.querySelectorAll(".tchk:check
 async function propose(id){const v=[...document.querySelectorAll(".aps")].map(x=>x.value).filter(Boolean).map(x=>new Date(x).toISOString());if(!v.length)return alert("اختر وقتاً واحداً على الأقل");try{await SB.q("/rest/v1/requests?id=eq."+id,{m:"PATCH",h:{Prefer:"return=minimal"},b:{admin_slots:v}});toast("تم إرسال الأوقات للطالب");await loadReqs();reqDetail(id)}catch(e){alert(e.message)}}
 async function chatsView(){view("المحادثات",`<div class="card">جاري التحميل...</div>`,user.role=="student"?"home":null);
  let l=[];try{l=await SB.q("/rest/v1/chats?select=id,title,created_at&order=created_at.desc")}catch(e){}
- const back=user.role=="teacher"?`<button class="btn alt" onclick="go('tchome')">رجوع للطلبات</button>`:user.role=="admin"?`<button class="btn alt" onclick="go('admin')">رجوع للوحة المدير</button>`:"";
+ const back=user.role=="supervisor"?"":user.role=="teacher"?`<button class="btn alt" onclick="go('tchome')">رجوع للطلبات</button>`:user.role=="admin"?`<button class="btn alt" onclick="go('admin')">رجوع للوحة المدير</button>`:"";
  const ex=user.role=="student"?await studentExtras():"";
- view(user.role=="admin"?"كل المحادثات":"محادثاتي",back+ex+(l.length?l.map(c=>`<div class="req" onclick="go('chat/${c.id}')"><div class="gl">💬</div><div style="flex:1"><b>${esc(c.title)}</b></div></div>`).join(""):`<div class="card">لا توجد محادثات بعد. عندما يقبل معلم طلبك ستظهر هنا.</div>`),user.role=="student"?"home":null);if(user.role=="admin")$("#tabs").innerHTML=""}
+ view(user.role=="admin"?"كل المحادثات":user.role=="supervisor"?"مجموعات الإشراف":"محادثاتي",back+ex+(l.length?l.map(c=>`<div class="req" onclick="go('chat/${c.id}')"><div class="gl">💬</div><div style="flex:1"><b>${esc(c.title)}</b></div></div>`).join(""):`<div class="card">لا توجد محادثات بعد. عندما يقبل معلم طلبك ستظهر هنا.</div>`),user.role=="student"?"home":null);if(user.role=="admin")$("#tabs").innerHTML=""}
 let CH={};
 const EMO=["👍","❤️","😂","😮","😢","🙏"],EGRID=["😀","😁","😂","🤣","😊","😍","🥰","😘","😎","🤩","🤔","😅","😇","🙂","😉","😢","😭","😮","😴","🤗","👍","👏","🙏","💪","❤️","🌙","⭐","🌟","📖","🕌","🤲","✅","🎉","🎓","🏆","🌹","☀️","🔥","💯","😋"];
 const tm=d=>new Date(d).toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit"});
@@ -371,9 +373,9 @@ async function chatView(id){CH={id,sig:"",slots:"",myRead:0};
  const c=(await SB.q("/rest/v1/chats?select=id,title,student_id,teacher_id&id=eq."+id).catch(()=>[]))[0];if(!c)return go("chats");CH.title=c.title;CH.c=c;
  view(c.title,`<div class="wa"><div id="cbanner"></div><div id="msgs" class="wmsgs"></div><div id="epk" class="epk" hidden>${EGRID.map(e=>`<button type="button">${e}</button>`).join("")}</div>
  <div class="wcomp"><button class="wi" id="eb" type="button">😊</button><input id="mi" placeholder="اكتب رسالة" autocomplete="off"><button class="wi" id="pn" type="button">📅</button><button class="wsend" id="ms" type="button">➤</button></div>
- <div id="cpanel" class="cpanel" hidden><button class="btn alt" id="cx" type="button">إغلاق ✕</button><div id="reps"></div><div class="card"><h2>مواعيد الحصص</h2><div id="slots"></div><small>اختر الأوقات التي تناسبك ثم يؤكد المعلم واحداً منها. تُفتح الحصة هنا داخل المنصة (٣٠ دقيقة).</small><div class="row"><input id="sd" type="datetime-local" style="flex:1"><button class="btn alt" id="sa" style="width:auto;padding:10px 14px">اقترح</button></div></div></div></div>`,null);
+ <div id="cpanel" class="cpanel" hidden><button class="btn alt" id="cx" type="button">إغلاق ✕</button><div class="card"><small>${SNOTE} التواصل بين المعلم والطالب داخل المنصة فقط (رسائل ومكالمة الفيديو)، ولا تُرسل أرقاماً أو روابط.</small></div><div id="svp"></div><div id="reps"></div><div class="card"><h2>مواعيد الحصص</h2><div id="slots"></div><small>اختر الأوقات التي تناسبك ثم يؤكد المعلم واحداً منها. تُفتح الحصة هنا داخل المنصة (٣٠ دقيقة).</small><div class="row"><input id="sd" type="datetime-local" style="flex:1"><button class="btn alt" id="sa" style="width:auto;padding:10px 14px">اقترح</button></div></div></div></div>`,null);
  document.body.classList.add("wachat");const hh=$("#hud");if(hh)hh.remove();$("#tabs").innerHTML="";
- const send=async()=>{const v=$("#mi").value.trim();if(!v)return;$("#mi").value="";$("#epk").hidden=true;try{await SB.q("/rest/v1/chat_msgs",{m:"POST",h:{Prefer:"return=minimal"},b:{chat_id:id,sender_id:user.uid,body:v}});pollChat()}catch(e){alert(e.message)}};
+ const send=async()=>{const v=$("#mi").value.trim();if(!v)return;if(hasContact(v))return alert(BLK);$("#mi").value="";$("#epk").hidden=true;try{await SB.q("/rest/v1/chat_msgs",{m:"POST",h:{Prefer:"return=minimal"},b:{chat_id:id,sender_id:user.uid,body:v}});pollChat()}catch(e){alert(/contact_blocked/.test(e.message)?BLK:e.message)}};
  $("#ms").onclick=send;$("#mi").onkeydown=e=>{if(e.key=="Enter")send()};
  $("#eb").onclick=()=>{const p=$("#epk");p.hidden=!p.hidden};$("#epk").onclick=e=>{if(e.target.tagName=="BUTTON"){$("#mi").value+=e.target.textContent;$("#mi").focus()}};
  $("#pn").onclick=()=>{$("#cpanel").hidden=false};$("#cx").onclick=()=>{$("#cpanel").hidden=true};
@@ -381,7 +383,10 @@ async function chatView(id){CH={id,sig:"",slots:"",myRead:0};
  const ms=$("#msgs");let lp;
  ms.addEventListener("touchstart",e=>{const b=e.target.closest(".wb");if(!b)return;lp=setTimeout(()=>pickEmo(b),450)},{passive:true});["touchend","touchmove","touchcancel"].forEach(ev=>ms.addEventListener(ev,()=>clearTimeout(lp),{passive:true}));
  ms.addEventListener("contextmenu",e=>{const b=e.target.closest(".wb");if(b){e.preventDefault();pickEmo(b)}});ms.addEventListener("dblclick",e=>{const b=e.target.closest(".wb");if(b)pickEmo(b)});
- await pollChat();clearInterval(R.pt);R.pt=setInterval(()=>{if(!location.hash.startsWith("#chat/")){clearInterval(R.pt);return}pollChat()},3000)}
+ if(user.role=="supervisor"){const cp=document.querySelector(".wcomp");if(cp)cp.hidden=true}
+ if(user.role=="admin")svPanel();
+ await pollChat();if(R.autoJoin){const a=R.autoJoin;R.autoJoin=null;const nw=Date.now();if(nw>=a.t-600000&&nw<=a.t+1800000)startCall(a.sid,a.t);else toast("الحصة تفتح قبل موعدها بعشر دقائق")}
+ clearInterval(R.pt);R.pt=setInterval(()=>{if(!location.hash.startsWith("#chat/")){clearInterval(R.pt);return}pollChat()},3000)}
 function pickEmo(b){const o=document.getElementById("emop");if(o)o.remove();const r=b.getBoundingClientRect(),d=document.createElement("div");d.id="emop";d.className="emop";d.innerHTML=EMO.map(e=>`<button type="button">${e}</button>`).join("");
  d.style.top=Math.max(80,r.top-52)+"px";d.style.left=Math.min(Math.max(8,r.left),window.innerWidth-260)+"px";document.body.append(d);
  d.onclick=async e=>{if(e.target.tagName!="BUTTON")return;const em=e.target.textContent;d.remove();try{await rpc("react",{mid:+b.dataset.id,e:em});CH.sig="";pollChat()}catch(x){alert(x.message)}};
@@ -399,50 +404,73 @@ async function pollChat(){const id=CH.id;if(!id||!$("#msgs"))return;
   const oth=rr.filter(x=>x.user_id!=user.uid),rd=oth.reduce((a,x)=>Math.max(a,x.last_id),0),anyRead=oth.length>0;
   const sig=JSON.stringify([m.map(x=>[x.id,(x.msg_reactions||[]).map(r=>r.emoji).join("")]),rd,anyRead]);
   if(sig!=CH.sig){CH.sig=sig;const el=$("#msgs"),near=el.scrollHeight-el.scrollTop-el.clientHeight<120||!el.dataset.d;el.innerHTML=renderMsgs(m,rd,anyRead);el.dataset.d=1;if(near)el.scrollTop=el.scrollHeight}
-  if(user.role!="admin"&&m.length){const mx=m.filter(x=>x.sender_id!=user.uid).reduce((a,x)=>Math.max(a,x.id),0);if(mx>CH.myRead){CH.myRead=mx;rpc("mark_read",{cid:id,last:mx}).catch(()=>{})}}
+  if((user.role=="student"||user.role=="teacher")&&m.length){const mx=m.filter(x=>x.sender_id!=user.uid).reduce((a,x)=>Math.max(a,x.id),0);if(mx>CH.myRead){CH.myRead=mx;rpc("mark_read",{cid:id,last:mx}).catch(()=>{})}}
   const s=await SB.q(`/rest/v1/chat_slots?select=id,starts_at,status,created_by&chat_id=eq.${id}&order=starts_at.asc`);const rp=await SB.q(`/rest/v1/session_reports?select=*&chat_id=eq.${id}&order=created_at.desc`);const rset=new Set(rp.map(x=>x.slot_id));
-  const now=Date.now(),can=user.role!="student",sig2=JSON.stringify(s)+rp.length+Math.floor(now/30000);
+  const now=Date.now(),can=user.role=="teacher"||user.role=="admin",sig2=JSON.stringify(s)+rp.length+Math.floor(now/30000);
   if(sig2!=CH.slots){CH.slots=sig2;
    $("#reps").innerHTML=rp.length?`<div class="card"><h2>تقارير الحصص</h2>`+rp.map(r=>`<div class="rep"><b>${esc(r.motivation)}</b><div>الدرجات: ${esc(r.grades)}</div><div>الحفظ الجديد: ${esc(r.new_memo||"-")}</div><div>المراجعة: ${esc(r.review||"-")}</div><div>ملاحظات: ${esc(r.notes||"-")}</div><div>السورة الجديدة: <b>${esc(r.next_surah)}</b></div></div>`).join("")+`</div>`:"";
    $("#slots").innerHTML=s.length?s.map(x=>{const t=new Date(x.starts_at).getTime(),live=x.status=="confirmed"&&now>=t-600000&&now<=t+1800000,over=now>t+1800000;
-    return `<div class="slot ${x.status}"><span>${fdt(x.starts_at)}</span><span>${x.status=="confirmed"?(over?"انتهت":"مؤكد ✓"):"مقترح"}</span>${live?`<button class="btn gold" style="width:auto;padding:6px 12px" onclick="startCall('${x.id}',${t})">ادخل الحصة</button>`:""}${user.role=="teacher"&&x.status=="confirmed"&&t<now&&!rset.has(x.id)?`<button class="btn" style="width:auto;padding:6px 12px;background:#c62828" onclick="reportForm('${x.id}','${CH.id}')">اكتب التقرير (مطلوب)</button>`:""}${can&&x.status=="proposed"?`<button class="btn" style="width:auto;padding:6px 12px" onclick="confSlot('${x.id}')">تأكيد</button>`:""}${x.status=="proposed"&&x.created_by==user.uid?`<button class="btn alt" style="width:auto;padding:6px 12px" onclick="delSlot('${x.id}')">حذف</button>`:""}</div>`}).join(""):`<small>لا توجد مواعيد بعد.</small>`;
+    return `<div class="slot ${x.status}"><span>${fdt(x.starts_at)}</span><span>${x.status=="confirmed"?(over?"انتهت":"مؤكد ✓"):"مقترح"}</span>${live?`<button class="btn gold" style="width:auto;padding:6px 12px" onclick="startCall('${x.id}',${t})">${user.role=="student"||user.role=="teacher"?"ادخل الحصة":"ادخل بصمت"}</button>`:""}${x.status=="confirmed"&&(user.role=="student"||user.role=="admin")?`<button class="btn alt" style="width:auto;padding:6px 12px" onclick="copyJoin('${x.id}')">نسخ رابط الحصة</button>`:""}${user.role=="teacher"&&x.status=="confirmed"&&t<now&&!rset.has(x.id)?`<button class="btn" style="width:auto;padding:6px 12px;background:#c62828" onclick="reportForm('${x.id}','${CH.id}')">اكتب التقرير (مطلوب)</button>`:""}${can&&x.status=="proposed"?`<button class="btn" style="width:auto;padding:6px 12px" onclick="confSlot('${x.id}')">تأكيد</button>`:""}${x.status=="proposed"&&x.created_by==user.uid?`<button class="btn alt" style="width:auto;padding:6px 12px" onclick="delSlot('${x.id}')">حذف</button>`:""}</div>`}).join(""):`<small>لا توجد مواعيد بعد.</small>`;
    const lv=s.find(x=>x.status=="confirmed"&&now>=new Date(x.starts_at).getTime()-600000&&now<=new Date(x.starts_at).getTime()+1800000),ms=user.role=="teacher"?s.filter(x=>x.status=="confirmed"&&new Date(x.starts_at).getTime()<now&&!rset.has(x.id)):[];
-   $("#cbanner").innerHTML=(lv?`<button class="cbn" onclick="startCall('${lv.id}',${new Date(lv.starts_at).getTime()})">🎥 الحصة مفتوحة الآن، اضغط للدخول</button>`:"")+(ms.length?`<button class="cbn red" onclick="reportForm('${ms[0].id}','${CH.id}')">📝 مطلوب منك تقرير الحصة</button>`:"")}
+   $("#cbanner").innerHTML=(lv?`<button class="cbn" onclick="startCall('${lv.id}',${new Date(lv.starts_at).getTime()})">${user.role=="student"||user.role=="teacher"?"🎥 الحصة مفتوحة الآن، اضغط للدخول":"🎥 الحصة مفتوحة، ادخل بصمت (لا يراك أحد)"}</button>`:"")+(ms.length?`<button class="cbn red" onclick="reportForm('${ms[0].id}','${CH.id}')">📝 مطلوب منك تقرير الحصة</button>`:"")}
  }catch(e){}}
 async function confSlot(id){try{await SB.q("/rest/v1/chat_slots?id=eq."+id,{m:"PATCH",h:{Prefer:"return=minimal"},b:{status:"confirmed"}});CH.slots="";pollChat()}catch(e){alert(/busy/.test(e.message)?"عند هذا المعلم حصة أخرى في نفس الوقت، اختر وقتاً آخر":e.message)}}
 async function delSlot(id){try{await SB.q("/rest/v1/chat_slots?id=eq."+id,{m:"DELETE"});CH.slots="";pollChat()}catch(e){alert(e.message)}}
-/* live 1:1 session, WebRTC, signaling through Supabase, max 30 min */
+const BLK="لا يمكن إرسال أرقام هواتف أو روابط أو وسائل تواصل خارجية. التواصل داخل المنصة فقط.";
+function hasContact(t){t=String(t||"").replace(/[٠-٩]/g,c=>"٠١٢٣٤٥٦٧٨٩".indexOf(c)).replace(/[۰-۹]/g,c=>"۰۱۲۳۴۵۶۷۸۹".indexOf(c));return /(\d[\s\-.()]*){7,}/.test(t)||/(https?:|www\.|\.com|\.net|\.org|\.me\/|t\.me|wa\.me|bit\.ly|@)/i.test(t)||/(whats|واتس|تليجرام|تلجرام|telegram|instagram|انستجرام|انستغرام|سناب|snapchat|facebook|فيسبوك|فيس بوك|tiktok|تيك توك|ايميل|إيميل|email|gmail|رقمي|رقم هاتف|رقم تليفون|رقم موبايل)/i.test(t)}
+const SNOTE="🔒 قد تُشرف الإدارة والمشرفون على الحصص والمحادثات حمايةً للأطفال.";
+const ICE=[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"},{urls:["turn:openrelay.metered.ca:80","turn:openrelay.metered.ca:443","turn:openrelay.metered.ca:443?transport=tcp"],username:"openrelayproject",credential:"openrelayproject"}];
 let CALL=null;
-async function startCall(slotId,t){if(CALL)return;
- const ov=document.createElement("div");ov.id="call";ov.innerHTML=`<video id="rv" autoplay playsinline></video><video id="lv" autoplay playsinline muted></video><div id="cst">جاري تشغيل الكاميرا...</div><div id="ctm"></div><div class="cbar"><button id="cm">🎤</button><button id="cc">📷</button><button id="ce" style="background:#c62828">إنهاء</button></div>`;document.body.append(ov);
- const sid=Math.random().toString(36).slice(2),me=user.uid,cid=CH.id,st=$("#cst");
- const C=CALL={ov,sid,stop:false,remote:null,pc:null,last:0,ice:[],endAt:Math.min(t+1800000,Date.now()+1800000),stream:null};
- const end=()=>{C.stop=true;clearInterval(C.t1);clearInterval(C.t2);try{C.pc&&C.pc.close()}catch(e){}try{C.stream&&C.stream.getTracks().forEach(x=>x.stop())}catch(e){}ov.remove();CALL=null};
+async function getMedia(){try{return await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:640}},audio:true})}catch(e){try{const a=await navigator.mediaDevices.getUserMedia({audio:true});toast("لم نحصل على إذن الكاميرا، سنكمل بالصوت فقط");return a}catch(e2){return null}}}
+async function askMedia(ov){for(;;){const s=await getMedia();if(s)return s;
+ const ch=await new Promise(res=>{const p=document.createElement("div");p.id="cperm";p.innerHTML=`<div class="card"><h2>نحتاج إذن الكاميرا والمايك</h2><p>اسمح للمتصفح باستخدام الكاميرا والمايك ثم اضغط إعادة المحاولة. يمكنك أيضاً المتابعة بدونهما.</p><button class="btn" id="pr1">إعادة المحاولة</button><button class="btn alt" id="pr2">المتابعة بدون كاميرا ومايك</button><button class="btn alt" id="pr3">إغلاق</button></div>`;ov.append(p);p.querySelector("#pr1").onclick=()=>{p.remove();res("retry")};p.querySelector("#pr2").onclick=()=>{p.remove();res("skip")};p.querySelector("#pr3").onclick=()=>{p.remove();res("close")}});
+ if(ch=="skip")return new MediaStream();if(ch=="close")return null}}
+async function startCall(slotId,t){if(CALL)return;const c=CH.c,me=user.uid,cid=CH.id,isMon=me!=c.student_id&&me!=c.teacher_id;
+ const ov=document.createElement("div");ov.id="call";ov.innerHTML=isMon?`<div id="vgrid"></div><div id="cst">وضع المراقبة الصامتة: لا يراك أحد. في انتظار المشاركين...</div><div id="ctm"></div><div class="cbar"><button id="ce" style="background:#c62828">مغادرة</button></div>`:`<video id="rv" autoplay playsinline></video><video id="lv" autoplay playsinline muted></video><div id="cst">جاري التحضير...</div><div id="ctm"></div><div id="cnote">${SNOTE}</div><div class="cbar"><button id="cm">🎤</button><button id="cc">📷</button><button id="ce" style="background:#c62828">إنهاء</button></div>`;document.body.append(ov);
+ const sid=Math.random().toString(36).slice(2),st=$("#cst"),peers={};
+ const C=CALL={ov,stop:false,last:0,seen:{},pre:{},endAt:Math.min(t+1800000,Date.now()+1800000),stream:null};
+ const send=(kind,d,to)=>SB.q("/rest/v1/rtc_signals",{m:"POST",h:{Prefer:"return=minimal"},b:{chat_id:cid,slot_id:slotId,sender_id:me,kind,payload:{sid,to,d,mon:isMon}}}).catch(()=>{});
+ const end=async()=>{if(C.stop)return;C.stop=true;clearInterval(C.t1);clearInterval(C.t2);await send("bye",null,null);Object.values(peers).forEach(p=>{try{p.pc.close()}catch(e){}});try{C.stream&&C.stream.getTracks().forEach(x=>x.stop())}catch(e){}ov.remove();CALL=null};
  $("#ce").onclick=end;
- try{C.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:640}},audio:true})}catch(e){st.textContent="اسمح للمتصفح باستخدام الكاميرا والمايك ثم حاول مرة أخرى";setTimeout(end,3500);return}
- $("#lv").srcObject=C.stream;
- $("#cm").onclick=e=>{const k=C.stream.getAudioTracks()[0];k.enabled=!k.enabled;e.target.style.opacity=k.enabled?1:.4};
- $("#cc").onclick=e=>{const k=C.stream.getVideoTracks()[0];k.enabled=!k.enabled;e.target.style.opacity=k.enabled?1:.4};
- st.textContent="في انتظار الطرف الآخر...";
- const send=(kind,d,to)=>SB.q("/rest/v1/rtc_signals",{m:"POST",h:{Prefer:"return=minimal"},b:{chat_id:cid,slot_id:slotId,sender_id:me,kind,payload:{sid,to,d}}}).catch(()=>{});
- const mk=()=>{try{C.pc&&C.pc.close()}catch(e){}C.ice=[];C.rd=false;const pc=C.pc=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"},{urls:["turn:openrelay.metered.ca:80","turn:openrelay.metered.ca:443","turn:openrelay.metered.ca:443?transport=tcp"],username:"openrelayproject",credential:"openrelayproject"}]});
-  C.stream.getTracks().forEach(k=>pc.addTrack(k,C.stream));pc.ontrack=e=>{$("#rv").srcObject=e.streams[0];st.textContent=""};
-  pc.onicecandidate=e=>{if(e.candidate)send("ice",e.candidate.toJSON(),C.remote)};
-  pc.onconnectionstatechange=()=>{if(pc.connectionState=="failed")st.textContent="تعذر الاتصال المباشر على هذه الشبكة، جرّب شبكة أخرى أو أعد الدخول";if(pc.connectionState=="connected")st.textContent=""};return pc};
- let ms=0;const info=await SB.q(`/rest/v1/chats?select=student_id,teacher_id&id=eq.${cid}`).catch(()=>[]);
- await send("hello",null,null);
- const handle=async(s,initial)=>{const o=s.payload||{};if(s.sender_id==me)return;
-  if(s.kind=="hello"){if(initial&&s.id<C.lastHello)return;if(o.sid==C.remote)return;C.remote=o.sid;const pc=mk();if(String(me)<String(s.sender_id)){const of=await pc.createOffer();await pc.setLocalDescription(of);send("offer",of,C.remote)}return}
-  if(o.to!=sid)return;
-  if(s.kind=="offer"&&C.pc&&o.sid==C.remote){await C.pc.setRemoteDescription(o.d);C.rd=true;const an=await C.pc.createAnswer();await C.pc.setLocalDescription(an);send("answer",an,C.remote);C.ice.splice(0).forEach(x=>C.pc.addIceCandidate(x).catch(()=>{}))}
-  else if(s.kind=="answer"&&C.pc&&o.sid==C.remote){await C.pc.setRemoteDescription(o.d);C.rd=true;C.ice.splice(0).forEach(x=>C.pc.addIceCandidate(x).catch(()=>{}))}
-  else if(s.kind=="ice"&&C.pc&&o.sid==C.remote){if(C.rd)C.pc.addIceCandidate(o.d).catch(()=>{});else C.ice.push(o.d)}};
- let first=true;
- const poll=async()=>{if(C.stop||C.busy)return;C.busy=1;try{const l=await SB.q(`/rest/v1/rtc_signals?select=id,sender_id,kind,payload&chat_id=eq.${cid}&slot_id=eq.${slotId}&id=gt.${C.last}&order=id.asc`);
-  if(first){C.lastHello=0;l.forEach(x=>{if(x.kind=="hello"&&x.sender_id!=me)C.lastHello=x.id})}
-  for(const s of l){C.last=s.id;await handle(s,first)}first=false}catch(e){}C.busy=0};
+ if(!isMon){C.stream=await askMedia(ov);if(!C.stream){C.stop=false;await end();return}
+  $("#lv").srcObject=C.stream;const tr=C.stream.getTracks();if(!C.stream.getVideoTracks().length)$("#lv").hidden=true;
+  $("#cm").onclick=e=>{const k=C.stream.getAudioTracks()[0];if(!k)return toast("لا يوجد مايك");k.enabled=!k.enabled;e.target.style.opacity=k.enabled?1:.4};
+  $("#cc").onclick=e=>{const k=C.stream.getVideoTracks()[0];if(!k)return toast("لا توجد كاميرا");k.enabled=!k.enabled;e.target.style.opacity=k.enabled?1:.4};
+  st.textContent="في انتظار الطرف الآخر..."}
+ const addTile=(uid,stream)=>{let v=document.getElementById("t_"+uid);if(!v){const w=document.createElement("div");w.className="vt";w.innerHTML=`<video id="t_${uid}" autoplay playsinline></video><b>${uid==c.student_id?"الطالب":uid==c.teacher_id?"المعلم":""}</b>`;$("#vgrid").append(w);v=w.querySelector("video")}v.srcObject=stream;st.textContent=""};
+ const mk=(psid,uid,kind)=>{const pc=new RTCPeerConnection({iceServers:ICE}),P={pc,sid:psid,uid,kind,rd:false,ice:C.pre[psid]||[]};peers[psid]=P;
+  if(kind!="fmon"){const tr=C.stream?C.stream.getTracks():[];if(tr.length)tr.forEach(k=>pc.addTrack(k,C.stream));else if(kind=="main"){pc.addTransceiver("video",{direction:"recvonly"});pc.addTransceiver("audio",{direction:"recvonly"})}}
+  pc.onicecandidate=e=>{if(e.candidate)send("ice",e.candidate.toJSON(),psid)};
+  pc.ontrack=e=>{if(kind=="main"){$("#rv").srcObject=e.streams[0];st.textContent=""}else if(kind=="fmon")addTile(uid,e.streams[0])};
+  pc.onconnectionstatechange=()=>{if(pc.connectionState=="failed"&&kind=="main")st.textContent="تعذر الاتصال المباشر على هذه الشبكة، جرّب شبكة أخرى أو أعد الدخول"};return P};
+ const drop=psid=>{const p=peers[psid];if(p){try{p.pc.close()}catch(e){}delete peers[psid];if(p.kind=="fmon"){const v=document.getElementById("t_"+p.uid);if(v)v.parentNode.remove()}}};
+ const offer=async P=>{const of=await P.pc.createOffer();await P.pc.setLocalDescription(of);send("offer",of,P.sid)};
+ const flush=P=>{P.rd=true;P.ice.splice(0).forEach(x=>P.pc.addIceCandidate(x).catch(()=>{}))};
+ const handle=async s=>{const o=s.payload||{};if(s.sender_id==me)return;
+  if(s.kind=="bye"){drop(o.sid);delete C.seen[s.sender_id];return}
+  if(s.kind=="hello"){if(C.seen[s.sender_id]==o.sid)return;Object.values(peers).filter(p=>p.uid==s.sender_id).forEach(p=>drop(p.sid));C.seen[s.sender_id]=o.sid;if(isMon)return;
+   if(o.mon){if(C.stream&&C.stream.getTracks().length)await offer(mk(o.sid,s.sender_id,"tomon"))}
+   else if(s.sender_id==c.student_id||s.sender_id==c.teacher_id){const P=mk(o.sid,s.sender_id,"main");if(String(me)<String(s.sender_id))await offer(P)}return}
+  if(o.to!=sid)return;let P=peers[o.sid];
+  if(s.kind=="offer"){if(!P)P=mk(o.sid,s.sender_id,isMon?"fmon":"main");await P.pc.setRemoteDescription(o.d);const an=await P.pc.createAnswer();await P.pc.setLocalDescription(an);send("answer",an,o.sid);flush(P)}
+  else if(s.kind=="answer"&&P){await P.pc.setRemoteDescription(o.d);flush(P)}
+  else if(s.kind=="ice"){if(P&&P.rd)P.pc.addIceCandidate(o.d).catch(()=>{});else if(P)P.ice.push(o.d);else(C.pre[o.sid]=C.pre[o.sid]||[]).push(o.d)}};
+ await send("hello",null,null);let first=true;
+ const poll=async()=>{if(C.stop||C.busy)return;C.busy=1;try{let l=await SB.q(`/rest/v1/rtc_signals?select=id,sender_id,kind,payload&chat_id=eq.${cid}&slot_id=eq.${slotId}&id=gt.${C.last}&order=id.asc`);
+  if(first){const lh={},bye=new Set();l.forEach(x=>{if(x.kind=="hello")lh[x.sender_id]=x.id;if(x.kind=="bye")bye.add((x.payload||{}).sid)});l=l.filter(x=>x.kind=="hello"?(lh[x.sender_id]==x.id&&!bye.has((x.payload||{}).sid)):x.kind!="bye")}
+  for(const s of l){C.last=Math.max(C.last,s.id);await handle(s)}if(l.length||first){const mx=await SB.q(`/rest/v1/rtc_signals?select=id&chat_id=eq.${cid}&slot_id=eq.${slotId}&order=id.desc&limit=1`);if(mx[0])C.last=Math.max(C.last,mx[0].id)}first=false}catch(e){}C.busy=0};
  C.t1=setInterval(poll,1500);poll();
  C.t2=setInterval(()=>{const left=C.endAt-Date.now();if(left<=0){alert("انتهت مدة الحصة (٣٠ دقيقة)");end();return}$("#ctm").textContent="المتبقي "+toAr(Math.floor(left/60000))+":"+toAr(String(Math.floor(left%60000/1000)).padStart(2,"0"))},1000)}
+async function joinRoute(sid){const s=(await SB.q("/rest/v1/chat_slots?select=chat_id,starts_at&id=eq."+sid).catch(()=>[]))[0];
+ if(!s){alert("الرابط غير صالح أو ليس لديك صلاحية");return go(user.role=="teacher"?"tchome":user.role=="admin"?"admin":user.role=="supervisor"?"chats":"home")}
+ R.autoJoin={sid,t:new Date(s.starts_at).getTime()};go("chat/"+s.chat_id)}
+function copyJoin(sid){const u=location.origin+location.pathname+"#join/"+sid;(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast("تم نسخ رابط الحصة")).catch(()=>prompt("انسخ الرابط",u))}
+async function svPanel(){const el=$("#svp");if(!el)return;let all=[],as=[];try{all=await SB.q("/rest/v1/profiles?select=id,name&role=eq.supervisor");as=await SB.q("/rest/v1/chat_supervisors?select=user_id&chat_id=eq."+CH.id)}catch(e){}
+ const ids=new Set(as.map(x=>x.user_id));el.innerHTML=`<div class="card"><h2>المشرفون على هذه المجموعة</h2>${all.length?all.map(s=>`<div class="slot"><span>${esc(s.name)}</span>${ids.has(s.id)?`<button class="btn alt" style="width:auto;padding:6px 12px" onclick="svSet('${s.id}',false)">إزالة</button>`:`<button class="btn" style="width:auto;padding:6px 12px" onclick="svSet('${s.id}',true)">تعيين</button>`}</div>`).join(""):"<small>لا يوجد مشرفون. أضف مشرفاً من تبويب المستخدمين.</small>"}<small>المشرف والمدير يدخلان الحصة بصمت دون ظهورهما للمشاركين.</small></div>`}
+async function svSet(uid,on){try{await rpc(on?"admin_assign_supervisor":"admin_remove_supervisor",{cid:CH.id,uid});svPanel()}catch(e){alert(e.message)}}
+async function addSup(){const n=$("#ns_n").value.trim(),p=$("#ns_p").value;if(!n||p.length<6)return alert("اكتب الاسم وكلمة سر ٦ على الأقل");
+ try{const em="t"+SB.hex(n.toLowerCase())+"@noorquran.app";const j=await (await fetch(SB_URL+"/auth/v1/signup",{method:"POST",headers:{apikey:SB_KEY,"Content-Type":"application/json"},body:JSON.stringify({email:em,password:p,data:{name:n}})})).json();if(!j.access_token)throw new Error("الاسم مستخدم أو تعذر الإنشاء");
+  await rpc("admin_set_role",{uid:j.user.id,r:"supervisor"});toast("تم إنشاء المشرف");adminView()}catch(e){alert(e.message)}}
 async function codePanel(){let c="";try{c=((await SB.q("/rest/v1/app_settings?select=v&k=eq.teacher_code"))[0]||{}).v||""}catch(e){}
  return `<div class="card"><h2>كود تسجيل المعلمين</h2><p>أعطِ هذا الكود للمعلم، يسجّل بدخول المعلم ويكتب الكود مرة واحدة.</p><div style="font:700 22px monospace;direction:ltr;text-align:center;padding:10px;background:#fffdf3;border-radius:10px">${esc(c)||"لم يُنشأ كود بعد"}</div><button class="btn" onclick="newCode()">توليد كود جديد</button><button class="btn alt" onclick="go('chats')">كل المحادثات</button></div>`}
 async function newCode(){try{await rpc("rotate_teacher_code");R.at="tc";admin()}catch(e){alert(e.message)}}
