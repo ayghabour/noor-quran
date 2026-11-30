@@ -52,7 +52,7 @@ const surahVids=s=>(SURAH_VIDEOS[s]||[]);
 const letterVid=l=>CT().letters[l]||LETTER_VIDEOS[l];
 /* ---------- layout ---------- */
 const TABS=[["home","home","الرئيسية"],["quran","quran","القرآن"],["tafsir","tafsir","التفسير"],["tajweed","tajweed","التجويد"],["me","star","نجومي"]];
-function view(title,html,tab){stopAudio(true);$("#title").textContent=title;app.innerHTML=html;$("#tabs").innerHTML=tab===null?"":TABS.map(t=>`<button class="${tab==t[0]?"on":""}" onclick="go('${t[0]}')"><i>${svg(t[1],24)}</i>${t[2]}</button>`).join("");window.scrollTo(0,0);hud()}
+function view(title,html,tab){stopAudio(true);document.body.classList.remove("wachat");$("#title").textContent=title;app.innerHTML=html;$("#tabs").innerHTML=tab===null?"":TABS.map(t=>`<button class="${tab==t[0]?"on":""}" onclick="go('${t[0]}')"><i>${svg(t[1],24)}</i>${t[2]}</button>`).join("");window.scrollTo(0,0);hud()}
 function hud(){const el=$("#hud");if(!user||user.role!="student"){if(el)el.remove();return}const p=P();let h=el;if(!h){h=document.createElement("div");h.id="hud";h.onclick=()=>go("me");$("header").after(h)}h.innerHTML=`<span>${svg("star",16,"currentColor")} ${toAr(p.pts)} نقطة</span><span>المستوى ${toAr(level(p.pts))}</span><span>${toAr(p.streak.c||0)} يوم متتالي</span>`}
 $("#back").onclick=()=>history.back();
 $("#logout").onclick=()=>{SB.signOut();user=null;LS.s("user",null);go("login")};
@@ -67,12 +67,12 @@ async function route(){
  $("#logout").style.visibility=user?"visible":"hidden";
  if(!user||r=="login")return login();
  if(!R.cl){R.cl=1;if(user.uid)loadContent().then(()=>{});}
- if(r!="chat")clearInterval(R.pt);
- if(user.role=="admin"&&!["admin","adminreq","chats","chat","logout"].includes(r))return admin();
- if(user.role=="teacher"&&!["tchome","chats","chat","logout"].includes(r))return tchome();
+ if(r!="chat")clearInterval(R.pt);bellPoll();
+ if(user.role=="admin"&&!["admin","adminreq","chats","chat","notifs","cert","logout"].includes(r))return admin();
+ if(user.role=="teacher"&&!["tchome","chats","chat","notifs","cert","logout"].includes(r))return tchome();
  if(user.role=="student"&&r=="tchome")return home();
  await getSurahs().catch(()=>{});
- ({home,quran:()=>a=='list'?quranList():a=='mushaf'?mushaf(b?+b:(+LS.g('mpage',1)||1)):a?reader(+a,b?+b:null):quranChoose(),tafsir:()=>a?tafsirPage(+a):tafsirList(),tajweed:()=>a?lesson(a):tajList(),teacher,game,me:profile,admin,adminreq:()=>reqDetail(a),tchome,chats:chatsView,chat:()=>chatView(a)}[r]||home)()}
+ ({home,quran:()=>a=='list'?quranList():a=='mushaf'?mushaf(b?+b:(+LS.g('mpage',1)||1)):a?reader(+a,b?+b:null):quranChoose(),tafsir:()=>a?tafsirPage(+a):tafsirList(),tajweed:()=>a?lesson(a):tajList(),teacher,game,me:profile,admin,adminreq:()=>reqDetail(a),tchome,chats:chatsView,chat:()=>chatView(a),notifs:notifsView,cert:()=>certView(a)}[r]||home)()}
 window.onhashchange=()=>{closeSheet();route()};
 /* ---------- login ---------- */
 function login(adminMode){
@@ -318,8 +318,8 @@ async function reportForm(sid,cid){await getSurahs().catch(()=>{});const c=(awai
  view("تقرير الحصة",`<div class="card"><h2>${esc(c.title)}</h2><small>ابدأ برسالة تشجيعية للطالب. سيصل التقرير للطالب داخل المنصة وللمدير لإرساله واتساب.</small>
  <textarea id="r_m" rows="3" placeholder="رسالة تشجيعية">ما شاء الله عليك يا ${esc(sn)}! أحسنت اليوم وأنا فخور بك، واصل بنفس الهمة 🌟</textarea>
  <input id="r_g" placeholder="درجات الطالب في الحصة (مثال: ممتاز ٩/١٠)"><input id="r_n" placeholder="الحفظ الجديد (مثال: البقرة ١–٥)"><input id="r_r" placeholder="المراجعة"><textarea id="r_t" rows="2" placeholder="ملاحظات المعلم"></textarea>
- <select id="r_s"><option value="">السورة الجديدة (يحددها المعلم)</option>${(surahs||[]).map(s=>`<option>${s.name.replace(/^سُورَةُ\s*/,"")}</option>`).join("")}</select><button class="btn" id="r_go">إرسال التقرير</button></div>`,null);$("#tabs").innerHTML="";
- $("#r_go").onclick=async()=>{const r={motivation:$("#r_m").value.trim(),grades:$("#r_g").value.trim(),new_memo:$("#r_n").value.trim(),review:$("#r_r").value.trim(),notes:$("#r_t").value.trim(),next_surah:$("#r_s").value};if(!r.motivation||!r.grades||!r.next_surah)return alert("أكمل الرسالة التشجيعية والدرجات والسورة الجديدة");
+ <select id="r_s"><option value="">السورة الجديدة (يحددها المعلم)</option>${(surahs||[]).map(s=>`<option>${s.name.replace(/^سُورَةُ\s*/,"")}</option>`).join("")}</select><select id="r_c"><option value="">هل أتمّ الطالب حفظ سورة كاملة؟ (اختياري، تصدر له شهادة تلقائياً)</option>${(surahs||[]).map(s=>`<option>${s.name.replace(/^سُورَةُ\s*/,"")}</option>`).join("")}</select><button class="btn" id="r_go">إرسال التقرير</button></div>`,null);$("#tabs").innerHTML="";
+ $("#r_go").onclick=async()=>{const r={motivation:$("#r_m").value.trim(),grades:$("#r_g").value.trim(),new_memo:$("#r_n").value.trim(),review:$("#r_r").value.trim(),notes:$("#r_t").value.trim(),next_surah:$("#r_s").value,completed_surah:$("#r_c").value||null};if(!r.motivation||!r.grades||!r.next_surah)return alert("أكمل الرسالة التشجيعية والدرجات والسورة الجديدة");
   $("#r_go").disabled=true;try{await SB.q("/rest/v1/session_reports",{m:"POST",h:{Prefer:"return=minimal"},b:{...r,chat_id:cid,slot_id:sid,teacher_id:user.uid,student_id:(await rpc("chat_people",{cid})).student}});
    const tn=/^المعلم (.*) والطالب/.exec(c.title);await SB.q("/rest/v1/chat_msgs",{m:"POST",h:{Prefer:"return=minimal"},b:{chat_id:cid,sender_id:user.uid,body:repText(r,tn?tn[1]:user.name,sn,"")}});toast("تم إرسال التقرير");go("chat/"+cid)}catch(e){$("#r_go").disabled=false;alert("تعذر الإرسال: "+e.message)}}}
 async function studentExtras(){let h="";
@@ -328,11 +328,12 @@ async function studentExtras(){let h="";
   if(open.length)h+=`<div class="card"><h2>طلباتي</h2>`+open.map(x=>`<div class="slot"><span>طلب ${new Date(x.created_at).toLocaleDateString("ar-EG")}</span><span>${x.status=="تم التعيين"?"تم تعيين معلم ✓":x.status=="تم التواصل"?"أُرسل للمعلمين، بانتظار القبول":"بانتظار المدير"}</span></div>`+((x.admin_slots||[]).length?`<div><b>المدير يقترح هذه الأوقات، اختر ما يناسبك:</b>${x.admin_slots.map(s=>`<button class="btn alt" onclick="pickSlot('${x.id}','${s}')">${fdt(s)}</button>`).join("")}</div>`:"")).join("")+`</div>`}catch(e){}
  try{const rp=await SB.q("/rest/v1/session_reports?select=*,chats(title)&order=created_at.desc&limit=20");
   if(rp.length)h+=`<div class="card"><h2>ملفي مع المعلم: تقارير الحصص</h2>`+rp.map(r=>`<div class="rep"><b>${esc(r.motivation)}</b><small>${fdt(r.created_at)} · ${esc(r.chats?r.chats.title:"")}</small><div>الدرجات: ${esc(r.grades)}</div><div>الحفظ الجديد: ${esc(r.new_memo||"-")}</div><div>المراجعة: ${esc(r.review||"-")}</div><div>ملاحظات المعلم: ${esc(r.notes||"-")}</div><div>السورة الجديدة: <b>${esc(r.next_surah)}</b></div></div>`).join("")+`</div>`}catch(e){}
+ try{const ce=await SB.q("/rest/v1/certificates?select=id,surah,created_at&order=created_at.desc");if(ce.length)h=`<div class="card"><h2>شهاداتي 🎓</h2>`+ce.map(c=>`<div class="slot"><span>شهادة إتمام حفظ سورة ${esc(c.surah)}</span><button class="btn gold" style="width:auto;padding:6px 12px" onclick="go('cert/${c.id}')">عرض</button></div>`).join("")+`</div>`+h}catch(e){}
  return h}
 async function pickSlot(id,s){try{await rpc("student_pick_slot",{rid:id,ts:s});toast("تم اختيار الوقت، سنرسله للمعلمين");chatsView()}catch(e){alert(e.message)}}
 async function usersPanel(){let l=[];try{l=await SB.q("/rest/v1/profiles?select=id,name,role,approved,created_at&order=created_at.desc")}catch(e){return `<div class="card">${esc(e.message)}</div>`}
  const lab={student:"طالب",teacher:"معلم",admin:"مدير"};
- return `<div class="card"><h2>إضافة معلم</h2><input id="nt_n" placeholder="اسم المستخدم"><input id="nt_p" type="text" placeholder="كلمة السر (٦ على الأقل)" dir="ltr"><button class="btn" onclick="addTeacher()">إنشاء حساب معلم</button><small>المعلمون يمكنهم أيضاً التسجيل بأنفسهم من «دخول المعلم» وتعتمدهم هنا.</small></div>`+
+ return await academyCard()+`<div class="card"><h2>إضافة معلم</h2><input id="nt_n" placeholder="اسم المستخدم"><input id="nt_p" type="text" placeholder="كلمة السر (٦ على الأقل)" dir="ltr"><button class="btn" onclick="addTeacher()">إنشاء حساب معلم</button><small>المعلمون يمكنهم أيضاً التسجيل بأنفسهم من «دخول المعلم» وتعتمدهم هنا.</small></div>`+
  l.map(u=>`<div class="req"><div class="gl">${esc((u.name||"؟")[0])}</div><div style="flex:1"><b>${esc(u.name)}</b><small>${lab[u.role]||u.role}${u.role=="teacher"?(u.approved?" · معتمد":" · بانتظار الاعتماد"):""}</small></div>${u.role=="admin"?"":`<span class="act" style="gap:6px">${u.role=="teacher"?`<button class="btn ${u.approved?"alt":""}" style="width:auto;padding:6px 10px" onclick="setAp('${u.id}',${!u.approved})">${u.approved?"إيقاف":"اعتماد"}</button>`:""}<button class="btn alt" style="width:auto;padding:6px 10px" onclick="setPw('${u.id}')">كلمة السر</button></span>`}</div>`).join("")}
 async function setPw(id){const p=prompt("كلمة السر الجديدة (٦ أحرف على الأقل)");if(!p)return;try{await rpc("admin_set_password",{uid:id,pw:p});toast("تم تغيير كلمة السر")}catch(e){alert(/short/.test(e.message)?"كلمة السر قصيرة":e.message)}}
 async function setAp(id,ok){try{await rpc("admin_set_approved",{uid:id,ok});adminView()}catch(e){alert(e.message)}}
@@ -363,20 +364,50 @@ async function chatsView(){view("المحادثات",`<div class="card">جاري
  const ex=user.role=="student"?await studentExtras():"";
  view(user.role=="admin"?"كل المحادثات":"محادثاتي",back+ex+(l.length?l.map(c=>`<div class="req" onclick="go('chat/${c.id}')"><div class="gl">💬</div><div style="flex:1"><b>${esc(c.title)}</b></div></div>`).join(""):`<div class="card">لا توجد محادثات بعد. عندما يقبل معلم طلبك ستظهر هنا.</div>`),user.role=="student"?"home":null);if(user.role=="admin")$("#tabs").innerHTML=""}
 let CH={};
-async function chatView(id){CH={id,n:-1,slots:""};
- const c=(await SB.q("/rest/v1/chats?select=id,title&id=eq."+id).catch(()=>[]))[0];if(!c)return go("chats");CH.title=c.title;
- view(c.title,`<div id="msgs" class="msgs"></div><div class="row"><input id="mi" placeholder="اكتب رسالة..." style="flex:1"><button class="btn" id="ms" style="width:auto;padding:10px 18px">إرسال</button></div>
- <div id="reps"></div><div class="card"><h2>مواعيد الحصص</h2><div id="slots"></div><small>اختر الأوقات التي تناسبك ثم يؤكد المعلم واحداً منها. تُفتح الحصة هنا داخل المنصة (٣٠ دقيقة).</small><div class="row"><input id="sd" type="datetime-local" style="flex:1"><button class="btn alt" id="sa" style="width:auto;padding:10px 14px">اقترح</button></div></div>`,null);$("#tabs").innerHTML="";
- const send=async()=>{const v=$("#mi").value.trim();if(!v)return;$("#mi").value="";try{await SB.q("/rest/v1/chat_msgs",{m:"POST",h:{Prefer:"return=minimal"},b:{chat_id:id,sender_id:user.uid,body:v}});pollChat()}catch(e){alert(e.message)}};
+const EMO=["👍","❤️","😂","😮","😢","🙏"],EGRID=["😀","😁","😂","🤣","😊","😍","🥰","😘","😎","🤩","🤔","😅","😇","🙂","😉","😢","😭","😮","😴","🤗","👍","👏","🙏","💪","❤️","🌙","⭐","🌟","📖","🕌","🤲","✅","🎉","🎓","🏆","🌹","☀️","🔥","💯","😋"];
+const tm=d=>new Date(d).toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit"});
+const dayLbl=d=>{const x=new Date(d),t=new Date(),sm=(a,b)=>a.toDateString()==b.toDateString();return sm(x,t)?"اليوم":sm(x,new Date(Date.now()-864e5))?"أمس":x.toLocaleDateString("ar-EG",{day:"numeric",month:"long"})};
+async function chatView(id){CH={id,sig:"",slots:"",myRead:0};
+ const c=(await SB.q("/rest/v1/chats?select=id,title,student_id,teacher_id&id=eq."+id).catch(()=>[]))[0];if(!c)return go("chats");CH.title=c.title;CH.c=c;
+ view(c.title,`<div class="wa"><div id="cbanner"></div><div id="msgs" class="wmsgs"></div><div id="epk" class="epk" hidden>${EGRID.map(e=>`<button type="button">${e}</button>`).join("")}</div>
+ <div class="wcomp"><button class="wi" id="eb" type="button">😊</button><input id="mi" placeholder="اكتب رسالة" autocomplete="off"><button class="wi" id="pn" type="button">📅</button><button class="wsend" id="ms" type="button">➤</button></div>
+ <div id="cpanel" class="cpanel" hidden><button class="btn alt" id="cx" type="button">إغلاق ✕</button><div id="reps"></div><div class="card"><h2>مواعيد الحصص</h2><div id="slots"></div><small>اختر الأوقات التي تناسبك ثم يؤكد المعلم واحداً منها. تُفتح الحصة هنا داخل المنصة (٣٠ دقيقة).</small><div class="row"><input id="sd" type="datetime-local" style="flex:1"><button class="btn alt" id="sa" style="width:auto;padding:10px 14px">اقترح</button></div></div></div></div>`,null);
+ document.body.classList.add("wachat");const hh=$("#hud");if(hh)hh.remove();$("#tabs").innerHTML="";
+ const send=async()=>{const v=$("#mi").value.trim();if(!v)return;$("#mi").value="";$("#epk").hidden=true;try{await SB.q("/rest/v1/chat_msgs",{m:"POST",h:{Prefer:"return=minimal"},b:{chat_id:id,sender_id:user.uid,body:v}});pollChat()}catch(e){alert(e.message)}};
  $("#ms").onclick=send;$("#mi").onkeydown=e=>{if(e.key=="Enter")send()};
- $("#sa").onclick=async()=>{const v=$("#sd").value;if(!v)return alert("اختر التاريخ والوقت");try{await SB.q("/rest/v1/chat_slots",{m:"POST",h:{Prefer:"return=minimal"},b:{chat_id:id,starts_at:new Date(v).toISOString(),created_by:user.uid,status:"proposed"}});$("#sd").value="";pollChat()}catch(e){alert(e.message)}};
- await pollChat();clearInterval(R.pt);R.pt=setInterval(()=>{if(!location.hash.startsWith("#chat/")){clearInterval(R.pt);return}pollChat()},4000)}
+ $("#eb").onclick=()=>{const p=$("#epk");p.hidden=!p.hidden};$("#epk").onclick=e=>{if(e.target.tagName=="BUTTON"){$("#mi").value+=e.target.textContent;$("#mi").focus()}};
+ $("#pn").onclick=()=>{$("#cpanel").hidden=false};$("#cx").onclick=()=>{$("#cpanel").hidden=true};
+ $("#sa").onclick=async()=>{const v=$("#sd").value;if(!v)return alert("اختر التاريخ والوقت");try{await SB.q("/rest/v1/chat_slots",{m:"POST",h:{Prefer:"return=minimal"},b:{chat_id:id,starts_at:new Date(v).toISOString(),created_by:user.uid,status:"proposed"}});$("#sd").value="";CH.slots="";pollChat()}catch(e){alert(e.message)}};
+ const ms=$("#msgs");let lp;
+ ms.addEventListener("touchstart",e=>{const b=e.target.closest(".wb");if(!b)return;lp=setTimeout(()=>pickEmo(b),450)},{passive:true});["touchend","touchmove","touchcancel"].forEach(ev=>ms.addEventListener(ev,()=>clearTimeout(lp),{passive:true}));
+ ms.addEventListener("contextmenu",e=>{const b=e.target.closest(".wb");if(b){e.preventDefault();pickEmo(b)}});ms.addEventListener("dblclick",e=>{const b=e.target.closest(".wb");if(b)pickEmo(b)});
+ await pollChat();clearInterval(R.pt);R.pt=setInterval(()=>{if(!location.hash.startsWith("#chat/")){clearInterval(R.pt);return}pollChat()},3000)}
+function pickEmo(b){const o=document.getElementById("emop");if(o)o.remove();const r=b.getBoundingClientRect(),d=document.createElement("div");d.id="emop";d.className="emop";d.innerHTML=EMO.map(e=>`<button type="button">${e}</button>`).join("");
+ d.style.top=Math.max(80,r.top-52)+"px";d.style.left=Math.min(Math.max(8,r.left),window.innerWidth-260)+"px";document.body.append(d);
+ d.onclick=async e=>{if(e.target.tagName!="BUTTON")return;const em=e.target.textContent;d.remove();try{await rpc("react",{mid:+b.dataset.id,e:em});CH.sig="";pollChat()}catch(x){alert(x.message)}};
+ setTimeout(()=>document.addEventListener("click",function f(ev){if(!d.contains(ev.target)){d.remove();document.removeEventListener("click",f)}}),50)}
+function renderMsgs(m,rd,anyRead){const c=CH.c;let h="",last="";
+ m.forEach(x=>{const dl=dayLbl(x.created_at);if(dl!=last){h+=`<div class="wday"><span>${dl}</span></div>`;last=dl}
+  const me=x.sender_id==user.uid,g={};(x.msg_reactions||[]).forEach(r=>g[r.emoji]=(g[r.emoji]||0)+1);
+  const chips=Object.keys(g).length?`<div class="wr">${Object.keys(g).map(e=>`<span>${e}${g[e]>1?" "+toAr(g[e]):""}</span>`).join("")}</div>`:"";
+  const tk=me?`<i class="tk ${rd>=x.id?"rd":""}">${anyRead?"✓✓":"✓"}</i>`:"";
+  const who=user.role=="admin"&&!me?`<b class="ws">${x.sender_id==c.student_id?"الطالب":x.sender_id==c.teacher_id?"المعلم":"المدير"}</b>`:"";
+  h+=`<div class="wb ${me?"out":"in"}" data-id="${x.id}">${who}<div class="wt">${esc(x.body)}</div><span class="wm">${tm(x.created_at)}${tk}</span>${chips}</div>`});
+ return h||`<div class="wday"><span>ابدأ المحادثة بالسلام 🌙</span></div>`}
 async function pollChat(){const id=CH.id;if(!id||!$("#msgs"))return;
- try{const m=await SB.q(`/rest/v1/chat_msgs?select=id,sender_id,body,created_at&chat_id=eq.${id}&order=id.asc`);
-  if(m.length!=CH.n){CH.n=m.length;const el=$("#msgs");el.innerHTML=m.length?m.map(x=>`<div class="mg ${x.sender_id==user.uid?"me":""}">${esc(x.body)}</div>`).join(""):`<div class="card">ابدأ المحادثة بالسلام 🌙</div>`;el.scrollTop=el.scrollHeight}
-  const s=await SB.q(`/rest/v1/chat_slots?select=id,starts_at,status,created_by&chat_id=eq.${id}&order=starts_at.asc`);const rp=await SB.q(`/rest/v1/session_reports?select=*&chat_id=eq.${id}&order=created_at.desc`);const rset=new Set(rp.map(x=>x.slot_id));const sig=JSON.stringify(s)+rp.length+Math.floor(Date.now()/30000);
-  if(sig!=CH.slots){CH.slots=sig;$("#reps").innerHTML=rp.length?`<div class="card"><h2>تقارير الحصص</h2>`+rp.map(r=>`<div class="rep"><b>${esc(r.motivation)}</b><div>الدرجات: ${esc(r.grades)}</div><div>الحفظ الجديد: ${esc(r.new_memo||"-")}</div><div>المراجعة: ${esc(r.review||"-")}</div><div>ملاحظات: ${esc(r.notes||"-")}</div><div>السورة الجديدة: <b>${esc(r.next_surah)}</b></div></div>`).join("")+`</div>`:"";const now=Date.now(),can=user.role!="student";$("#slots").innerHTML=s.length?s.map(x=>{const t=new Date(x.starts_at).getTime(),live=x.status=="confirmed"&&now>=t-600000&&now<=t+1800000,over=now>t+1800000;
-   return `<div class="slot ${x.status}"><span>${fdt(x.starts_at)}</span><span>${x.status=="confirmed"?(over?"انتهت":"مؤكد ✓"):"مقترح"}</span>${live?`<button class="btn gold" style="width:auto;padding:6px 12px" onclick="startCall('${x.id}',${t})">ادخل الحصة</button>`:""}${user.role=="teacher"&&x.status=="confirmed"&&t<now&&!rset.has(x.id)?`<button class="btn" style="width:auto;padding:6px 12px;background:#c62828" onclick="reportForm('${x.id}','${CH.id}')">اكتب التقرير (مطلوب)</button>`:""}${can&&x.status=="proposed"?`<button class="btn" style="width:auto;padding:6px 12px" onclick="confSlot('${x.id}')">تأكيد</button>`:""}${x.status=="proposed"&&x.created_by==user.uid?`<button class="btn alt" style="width:auto;padding:6px 12px" onclick="delSlot('${x.id}')">حذف</button>`:""}</div>`}).join(""):`<small>لا توجد مواعيد بعد.</small>`}
+ try{const [m,rr]=await Promise.all([SB.q(`/rest/v1/chat_msgs?select=id,sender_id,body,created_at,msg_reactions(user_id,emoji)&chat_id=eq.${id}&order=id.asc`),SB.q(`/rest/v1/chat_reads?select=user_id,last_id&chat_id=eq.${id}`)]);
+  const oth=rr.filter(x=>x.user_id!=user.uid),rd=oth.reduce((a,x)=>Math.max(a,x.last_id),0),anyRead=oth.length>0;
+  const sig=JSON.stringify([m.map(x=>[x.id,(x.msg_reactions||[]).map(r=>r.emoji).join("")]),rd,anyRead]);
+  if(sig!=CH.sig){CH.sig=sig;const el=$("#msgs"),near=el.scrollHeight-el.scrollTop-el.clientHeight<120||!el.dataset.d;el.innerHTML=renderMsgs(m,rd,anyRead);el.dataset.d=1;if(near)el.scrollTop=el.scrollHeight}
+  if(user.role!="admin"&&m.length){const mx=m.filter(x=>x.sender_id!=user.uid).reduce((a,x)=>Math.max(a,x.id),0);if(mx>CH.myRead){CH.myRead=mx;rpc("mark_read",{cid:id,last:mx}).catch(()=>{})}}
+  const s=await SB.q(`/rest/v1/chat_slots?select=id,starts_at,status,created_by&chat_id=eq.${id}&order=starts_at.asc`);const rp=await SB.q(`/rest/v1/session_reports?select=*&chat_id=eq.${id}&order=created_at.desc`);const rset=new Set(rp.map(x=>x.slot_id));
+  const now=Date.now(),can=user.role!="student",sig2=JSON.stringify(s)+rp.length+Math.floor(now/30000);
+  if(sig2!=CH.slots){CH.slots=sig2;
+   $("#reps").innerHTML=rp.length?`<div class="card"><h2>تقارير الحصص</h2>`+rp.map(r=>`<div class="rep"><b>${esc(r.motivation)}</b><div>الدرجات: ${esc(r.grades)}</div><div>الحفظ الجديد: ${esc(r.new_memo||"-")}</div><div>المراجعة: ${esc(r.review||"-")}</div><div>ملاحظات: ${esc(r.notes||"-")}</div><div>السورة الجديدة: <b>${esc(r.next_surah)}</b></div></div>`).join("")+`</div>`:"";
+   $("#slots").innerHTML=s.length?s.map(x=>{const t=new Date(x.starts_at).getTime(),live=x.status=="confirmed"&&now>=t-600000&&now<=t+1800000,over=now>t+1800000;
+    return `<div class="slot ${x.status}"><span>${fdt(x.starts_at)}</span><span>${x.status=="confirmed"?(over?"انتهت":"مؤكد ✓"):"مقترح"}</span>${live?`<button class="btn gold" style="width:auto;padding:6px 12px" onclick="startCall('${x.id}',${t})">ادخل الحصة</button>`:""}${user.role=="teacher"&&x.status=="confirmed"&&t<now&&!rset.has(x.id)?`<button class="btn" style="width:auto;padding:6px 12px;background:#c62828" onclick="reportForm('${x.id}','${CH.id}')">اكتب التقرير (مطلوب)</button>`:""}${can&&x.status=="proposed"?`<button class="btn" style="width:auto;padding:6px 12px" onclick="confSlot('${x.id}')">تأكيد</button>`:""}${x.status=="proposed"&&x.created_by==user.uid?`<button class="btn alt" style="width:auto;padding:6px 12px" onclick="delSlot('${x.id}')">حذف</button>`:""}</div>`}).join(""):`<small>لا توجد مواعيد بعد.</small>`;
+   const lv=s.find(x=>x.status=="confirmed"&&now>=new Date(x.starts_at).getTime()-600000&&now<=new Date(x.starts_at).getTime()+1800000),ms=user.role=="teacher"?s.filter(x=>x.status=="confirmed"&&new Date(x.starts_at).getTime()<now&&!rset.has(x.id)):[];
+   $("#cbanner").innerHTML=(lv?`<button class="cbn" onclick="startCall('${lv.id}',${new Date(lv.starts_at).getTime()})">🎥 الحصة مفتوحة الآن، اضغط للدخول</button>`:"")+(ms.length?`<button class="cbn red" onclick="reportForm('${ms[0].id}','${CH.id}')">📝 مطلوب منك تقرير الحصة</button>`:"")}
  }catch(e){}}
 async function confSlot(id){try{await SB.q("/rest/v1/chat_slots?id=eq."+id,{m:"PATCH",h:{Prefer:"return=minimal"},b:{status:"confirmed"}});CH.slots="";pollChat()}catch(e){alert(/busy/.test(e.message)?"عند هذا المعلم حصة أخرى في نفس الوقت، اختر وقتاً آخر":e.message)}}
 async function delSlot(id){try{await SB.q("/rest/v1/chat_slots?id=eq."+id,{m:"DELETE"});CH.slots="";pollChat()}catch(e){alert(e.message)}}
@@ -415,3 +446,35 @@ async function startCall(slotId,t){if(CALL)return;
 async function codePanel(){let c="";try{c=((await SB.q("/rest/v1/app_settings?select=v&k=eq.teacher_code"))[0]||{}).v||""}catch(e){}
  return `<div class="card"><h2>كود تسجيل المعلمين</h2><p>أعطِ هذا الكود للمعلم، يسجّل بدخول المعلم ويكتب الكود مرة واحدة.</p><div style="font:700 22px monospace;direction:ltr;text-align:center;padding:10px;background:#fffdf3;border-radius:10px">${esc(c)||"لم يُنشأ كود بعد"}</div><button class="btn" onclick="newCode()">توليد كود جديد</button><button class="btn alt" onclick="go('chats')">كل المحادثات</button></div>`}
 async function newCode(){try{await rpc("rotate_teacher_code");R.at="tc";admin()}catch(e){alert(e.message)}}
+
+/* ---------- notifications ---------- */
+const NI={msg:"💬",chat:"👨‍🏫",slot:"📅",report:"📝",cert:"🎓",req:"📨",offer:"📨",slots:"📅",teacher:"👤"};
+async function bellPoll(){if(!user||!user.uid)return;let b=document.getElementById("bell");if(!b){b=document.createElement("button");b.id="bell";b.innerHTML="🔔<b id=\"bb\" hidden></b>";b.onclick=()=>go("notifs");$("#logout").before(b)}
+ try{const n=await SB.q("/rest/v1/notifications?select=id&read=eq.false&limit=100");const e=$("#bb");e.textContent=n.length>99?"99+":toAr(n.length);e.hidden=!n.length}catch(e){}}
+setInterval(()=>{if(document.visibilityState=="visible")bellPoll()},15000);
+async function notifsView(){view("الإشعارات",`<div class="card">جاري التحميل...</div>`,null);$("#tabs").innerHTML="";let l=[];try{l=await SB.q("/rest/v1/notifications?select=*&order=created_at.desc&limit=60")}catch(e){}
+ view("الإشعارات",`<button class="btn alt" onclick="readAll()">تعليم الكل كمقروء</button>`+(l.length?l.map(n=>`<div class="req ${n.read?"":"unread"}" onclick="openNotif(${n.id},'${esc(n.link||"")}')"><div class="gl">${NI[n.kind]||"🔔"}</div><div style="flex:1"><b>${esc(n.body)}</b><small>${fdt(n.created_at)}</small></div></div>`).join(""):`<div class="card">لا توجد إشعارات.</div>`),null);$("#tabs").innerHTML="";bellPoll()}
+async function openNotif(id,link){try{await SB.q("/rest/v1/notifications?id=eq."+id,{m:"PATCH",h:{Prefer:"return=minimal"},b:{read:true}})}catch(e){}bellPoll();if(link)go(link)}
+async function readAll(){try{await SB.q("/rest/v1/notifications?read=eq.false",{m:"PATCH",h:{Prefer:"return=minimal"},b:{read:true}})}catch(e){}notifsView()}
+/* ---------- certificates ---------- */
+async function drawCert(c){try{await document.fonts.load('700 56px Amiri');await document.fonts.load('40px Tajawal')}catch(e){}
+ const cv=document.createElement("canvas");cv.width=1200;cv.height=850;const g=cv.getContext("2d");g.direction="rtl";g.textAlign="center";
+ const gr=g.createLinearGradient(0,0,0,850);gr.addColorStop(0,"#fffdf3");gr.addColorStop(1,"#f6ecc9");g.fillStyle=gr;g.fillRect(0,0,1200,850);
+ g.strokeStyle="#c9a227";g.lineWidth=14;g.strokeRect(28,28,1144,794);g.strokeStyle="#0b6b4f";g.lineWidth=3;g.strokeRect(52,52,1096,746);
+ g.fillStyle="#c9a227";g.font="46px Amiri";[[90,110],[1110,110],[90,770],[1110,770]].forEach(p=>g.fillText("✦",p[0],p[1]));
+ g.fillStyle="#0b6b4f";g.font="28px Amiri";g.fillText("بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ",600,110);
+ g.fillStyle="#063d2e";g.font="700 50px Amiri";g.fillText(c.academy||"منصة نور القرآن",600,185);
+ g.fillStyle="#b8860b";g.font="700 92px Amiri";g.fillText("شهادة تقدير",600,300);
+ const f=c.student_gender=="أنثى";
+ g.fillStyle="#333";g.font="500 36px Tajawal";g.fillText("يشهد المعلم "+c.teacher_name+" ويتشرف بتكريم "+(f?"الطالبة":"الطالب"),600,375);
+ g.fillStyle="#0b6b4f";g.font="700 84px Amiri";g.fillText(c.student_name,600,475);
+ g.fillStyle="#333";g.font="500 36px Tajawal";g.fillText(f?"لتميّزها وإتمامها حفظ سورة":"لتميّزه وإتمامه حفظ سورة",600,545);
+ g.fillStyle="#b8860b";g.font="700 76px Amiri";g.fillText(c.surah,600,630);
+ g.fillStyle="#0b6b4f";g.font="500 32px Tajawal";g.fillText("بارك الله فيك وجعلك من أهل القرآن، واصل بنفس الهمة يا بطل!",600,700);
+ g.fillStyle="#555";g.font="26px Tajawal";g.textAlign="left";g.fillText(new Date(c.created_at).toLocaleDateString("ar-EG",{year:"numeric",month:"long",day:"numeric"}),110,760);
+ g.textAlign="right";g.fillText("المعلم: "+c.teacher_name,1090,760);return cv.toDataURL("image/png")}
+async function certView(id){view("شهادة التقدير",`<div class="card">جاري التحضير...</div>`,null);$("#tabs").innerHTML="";let c;try{c=(await SB.q("/rest/v1/certificates?select=*&id=eq."+id))[0]}catch(e){}if(!c)return go("chats");
+ const u=await drawCert(c);view("شهادة التقدير",`<img src="${u}" style="width:100%;border-radius:12px;box-shadow:0 6px 24px #0003"><a class="btn" style="display:block;text-align:center;text-decoration:none;margin-top:10px" download="شهادة-${esc(c.student_name)}-${esc(c.surah)}.png" href="${u}">حفظ الشهادة كصورة</a>`,null);$("#tabs").innerHTML=""}
+async function academyCard(){let v="";try{v=((await SB.q("/rest/v1/app_settings?select=v&k=eq.academy_name"))[0]||{}).v||""}catch(e){}
+ return `<div class="card"><h2>اسم الأكاديمية على الشهادات</h2><input id="acn" value="${esc(v)}"><button class="btn" onclick="saveAcademy()">حفظ الاسم</button></div>`}
+async function saveAcademy(){try{await SB.q("/rest/v1/app_settings?k=eq.academy_name",{m:"PATCH",h:{Prefer:"return=minimal"},b:{v:$("#acn").value.trim()}});toast("تم حفظ الاسم")}catch(e){alert(e.message)}}
