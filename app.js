@@ -150,12 +150,11 @@ function ayahHTML(d){const n=R.n,a=R.a,x=d.ayahs[a-1],on=LS.g("tj",true),rec=LS.
  const sv=surahVids(n),av=ayahVids(n,a),nv=sv.length+av.length;
  return `<div class="prog"><div class="dots">${Array.from({length:Math.min(R.max,30)},(_,i)=>{const idx=R.max>30?Math.round(i*(R.max-1)/29)+1:i+1;return `<i class="${(p.done[n]||[]).includes(idx)?"d":""} ${idx<=a&&idx>a-1?"c":""}"></i>`}).join("")}</div><small>الآية ${toAr(a)} من ${toAr(R.max)}</small></div>
  ${a==1&&n!=1&&n!=9?`<div class="bsm">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>`:""}
- <div class="stage ${t.length>190?"xl":t.length>110?"lg":""}" id="stage"><div class="t">${tj(t,on)}</div><div class="num">﴿${toAr(a)}﴾</div>${done?`<div class="dn">${svg("check",18)} قرأتها</div>`:""}</div>
+ <div class="stage ${t.length>190?"xl":t.length>110?"lg":""}" id="stage"><div class="t">${tj(t,on)}</div><div class="num">﴿${toAr(a)}﴾</div>${on?ruleStrip(t):""}${done?`<div class="dn">${svg("check",18)} قرأتها</div>`:""}</div>
  <div class="ctrl"><button class="cb" onclick="step(-1)" ${a<=1?"disabled":""}>${svg("next",26)}</button><button class="cb big" id="pp" onclick="togglePlay()">${svg("play",34,"currentColor")}</button><button class="cb" onclick="step(1)" ${a>=R.max?"disabled":""}>${svg("prev",26)}</button></div>
  <div class="row chips"><button class="chip ${R.rep?"on":""}" onclick="R.rep=!R.rep;redraw()">${svg("repeat",16)} تكرار</button><button class="chip ${R.auto?"on":""}" onclick="toggleAuto()">قراءة متتابعة</button><button class="chip ${on?"on":""}" onclick="LS.s('tj',${!on});redraw()">ألوان التجويد</button>
  <button class="chip vid ${nv?"has":""}" onclick="ayahSheet()">${svg("video",16)} ${av.length?"فيديو لهذه الآية":nv?"فيديوهات السورة":"التفسير"}${nv?` <span class="cnt">${toAr(nv)}</span>`:""}</button></div>
- ${on?ruleStrip(t):""}
- <button class="btn ${done?"alt":""}" onclick="iRead()">${done?"قرأتها من قبل":"أنا قرأتها وأتقنتها"}</button>
+  <button class="btn ${done?"alt":""}" onclick="iRead()">${done?"قرأتها من قبل":"أنا قرأتها وأتقنتها"}</button>
  <div class="card"><div class="row"><select id="rec" style="flex:1">${RECITERS.map(r=>`<option value="${r.id}" ${r.id==rec?"selected":""}>${r.n}</option>`).join("")}</select><input id="jmp" type="number" min="1" max="${R.max}" placeholder="اذهب لآية" style="width:110px" onchange="jump(this.value)"></div></div>`}
 async function drawAyah(d,anim){d=d||await loadSurah(R.n);const rb=$("#rb");rb.className="";rb.innerHTML=ayahHTML(d);if(anim){const s=$("#stage");s.classList.add(anim)}
  $("#rec").onchange=e=>{LS.s("rec",e.target.value)};setLast(R.n,R.a);$("#title").textContent=surahs.find(x=>x.number==R.n).name}
