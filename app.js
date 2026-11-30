@@ -8,7 +8,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",
 const noE=s=>String(s).replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu,"").trim();
 const pad=n=>String(n).padStart(3,"0"),toAr=n=>String(n).replace(/\d/g,d=>"٠١٢٣٤٥٦٧٨٩"[d]);
 const strip=s=>s.replace(/[\u064b-\u065f\u0670\u06d6-\u06ed\u0640]/g,"").replace(/[إأآٱ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه");
-const IC={home:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',quran:'<path d="M4 4h7a3 3 0 0 1 1 .2A3 3 0 0 1 13 4h7v15h-7a2 2 0 0 0-2 1 2 2 0 0 0-2-1H4zM12 5v15"/>',tafsir:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/>',tajweed:'<path d="M12 4L2 9l10 5 10-5zM6 11.5V16c0 1.5 3 3 6 3s6-1.5 6-3v-4.5M22 9v6"/>',teacher:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>',star:'<path d="M12 2l3 6.5 7 .8-5.200 4.800 1.500 7L12 17.500 5.700 21.100l1.500-7L2 9.300l7-.8z"/>',play:'<path d="M7 4l13 8-13 8z"/>',pause:'<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>',next:'<path d="M5 4l10 8-10 8zM19 4v16"/>',prev:'<path d="M19 4L9 12l10 8zM5 4v16"/>',repeat:'<path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/>',video:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9l5 3-5 3z" fill="currentColor"/>',search:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.300-4.300"/>',book:'<path d="M4 4h16v16H4zM8 4v16"/>',trophy:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/>',check:'<path d="M4 12l5 5L20 6"/>'};
+const IC={phone:'<path d="M5 4h4l2 5-2.500 1.500a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',wa:'<path d="M3 21l1.700-5A8.500 8.500 0 1 1 8 19.300zM9 9c0 3 3 6 6 6l1-1.500-2-1-1 .8c-1-.5-2-1.500-2.500-2.500l.8-1-1-2z"/>',home:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',quran:'<path d="M4 4h7a3 3 0 0 1 1 .2A3 3 0 0 1 13 4h7v15h-7a2 2 0 0 0-2 1 2 2 0 0 0-2-1H4zM12 5v15"/>',tafsir:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/>',tajweed:'<path d="M12 4L2 9l10 5 10-5zM6 11.5V16c0 1.5 3 3 6 3s6-1.5 6-3v-4.5M22 9v6"/>',teacher:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>',star:'<path d="M12 2l3 6.5 7 .8-5.200 4.800 1.500 7L12 17.500 5.700 21.100l1.500-7L2 9.300l7-.8z"/>',play:'<path d="M7 4l13 8-13 8z"/>',pause:'<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>',next:'<path d="M5 4l10 8-10 8zM19 4v16"/>',prev:'<path d="M19 4L9 12l10 8zM5 4v16"/>',repeat:'<path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/>',video:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9l5 3-5 3z" fill="currentColor"/>',search:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.300-4.300"/>',book:'<path d="M4 4h16v16H4zM8 4v16"/>',trophy:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/>',check:'<path d="M4 12l5 5L20 6"/>'};
 const svg=(n,s=24,f="none")=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="${f}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[n]}</svg>`;
 async function jget(u){const r=await fetch(API+u);return (await r.json()).data}
 async function getSurahs(){if(!surahs)surahs=await jget("surah");return surahs}
@@ -65,7 +65,7 @@ async function route(){
  if(!R.cl){R.cl=1;if(user.uid)loadContent().then(()=>{});}
  if(user.role=="admin"&&!["admin","adminreq","logout"].includes(r))return admin();
  await getSurahs().catch(()=>{});
- ({home,quran:()=>a?reader(+a,b?+b:null):quranList(),tafsir:()=>a?tafsirPage(+a):tafsirList(),tajweed:()=>a?lesson(a):tajList(),teacher,me:profile,admin,adminreq:()=>reqDetail(a)}[r]||home)()}
+ ({home,quran:()=>a=='list'?quranList():a=='mushaf'?mushaf(b?+b:(+LS.g('mpage',1)||1)):a?reader(+a,b?+b:null):quranChoose(),tafsir:()=>a?tafsirPage(+a):tafsirList(),tajweed:()=>a?lesson(a):tajList(),teacher,me:profile,admin,adminreq:()=>reqDetail(a)}[r]||home)()}
 window.onhashchange=()=>{closeSheet();route()};
 /* ---------- login ---------- */
 function login(adminMode){
@@ -106,11 +106,37 @@ async function quranList(){const p=P();
    if(!r||!r.matches)return box.innerHTML="<small>لا توجد نتائج</small>";
    box.innerHTML=`<small>${toAr(r.count)} نتيجة</small>`+r.matches.slice(0,25).map(x=>`<div class="hit" onclick="go('quran/${x.surah.number}/${x.numberInSurah}')"><b>${x.surah.name.replace(/^سُورَةُ\s*/,"")} · ${toAr(x.numberInSurah)}</b><div>${esc(x.text.replace(/^\uFEFF/,"")).slice(0,140)}</div></div>`).join("")}catch(e){box.innerHTML="<small>تعذر البحث الآن</small>"}};
  $("#ab").onclick=doSearch;$("#aq").onkeydown=e=>{if(e.key=="Enter")doSearch()}}
+
+function quranChoose(){view("القرآن الكريم",`<div class="card center"><h2>إزاي تحب تقرأ؟</h2><small>اختر نوع المصحف</small></div>
+ <div class="mode" onclick="go('quran/mushaf')"><i>${svg("play",34,"currentColor")}</i><div><b>مصحف سماعي</b><small>صفحة المصحف كاملة، تسمعها أو تقرأها على طول</small></div></div>
+ <div class="mode" onclick="go('quran/list')"><i>${svg("star",34,"currentColor")}</i><div><b>مصحف تعليمي</b><small>آية آية مع التجويد والفيديوهات والنقاط</small></div></div>`,"quran")}
+async function mushaf(pg){pg=Math.max(1,Math.min(604,pg||1));LS.s("mpage",pg);
+ view("المصحف السماعي",`<div id="mb" class="center card">جاري التحميل...</div>`,"quran");
+ let d;try{d=await jget(`page/${pg}/quran-uthmani`)}catch(e){$("#mb").textContent="تعذر التحميل، تأكد من الإنترنت";return}
+ const ay=d.ayahs;let h="",last=0;
+ ay.forEach((x,i)=>{if(x.surah.number!=last){last=x.surah.number;h+=`<div class="msur">${x.surah.name}</div>`;if(x.numberInSurah==1&&last!=1&&last!=9)h+=`<div class="bsm">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>`}
+  let t=x.text;if(x.numberInSurah==1&&last!=1&&last!=9)t=t.replace(/^[^ ]+ [^ ]+ [^ ]+ [^ ]+ /,"");
+  h+=`<span class="may" id="my${i}" onclick="mPlay(${i},true)">${esc(t)} <span class="mn">﴿${toAr(x.numberInSurah)}﴾</span></span> `});
+ M={pg,ay,i:0,on:false};
+ $("#mb").className="";$("#mb").innerHTML=`<div class="mnav"><button class="chip" onclick="go('quran/mushaf/${pg+1}')" ${pg>=604?"disabled":""}>‹ التالية</button><span>صفحة ${toAr(pg)} من ${toAr(604)}</span><button class="chip" onclick="go('quran/mushaf/${pg-1}')" ${pg<=1?"disabled":""}>السابقة ›</button></div>
+ <div class="mpage">${h}</div>
+ <div class="ctrl"><button class="cb big" id="mpp" onclick="mToggle()">${svg("play",34,"currentColor")}</button></div>
+ <div class="card"><div class="row"><select id="rec" style="flex:1">${RECITERS.map(r=>`<option value="${r.id}" ${r.id==LS.g("rec",RECITERS[0].id)?"selected":""}>${r.n}</option>`).join("")}</select><input id="jp" type="number" min="1" max="604" placeholder="رقم الصفحة" style="width:110px" onchange="go('quran/mushaf/'+this.value)"></div></div>`;
+ $("#rec").onchange=e=>LS.s("rec",e.target.value)}
+let M={};
+function mPlay(i,user){if(!M.ay||i>=M.ay.length){M.on=false;mPP(false);if(M.pg<604&&user!==2&&M.cont)go('quran/mushaf/'+(M.pg+1));return}
+ M.i=i;M.on=true;document.querySelectorAll(".may.cur").forEach(e=>e.classList.remove("cur"));const el=$("#my"+i);if(el){el.classList.add("cur");el.scrollIntoView({block:"center",behavior:"smooth"})}
+ const x=M.ay[i];audio.src=`https://everyayah.com/data/${LS.g("rec",RECITERS[0].id)}/${pad(x.surah.number)}${pad(x.numberInSurah)}.mp3`;audio.onended=()=>mPlay(M.i+1);audio.play().catch(()=>{});mPP(true)}
+function mToggle(){if(M.on&&!audio.paused){audio.pause();mPP(false)}else if(M.on&&audio.src){audio.play();mPP(true)}else mPlay(M.i||0)}
+function mPP(p){const b=$("#mpp");if(b)b.innerHTML=p?svg("pause",34,"currentColor"):svg("play",34,"currentColor")}
 /* ---------- tajweed text ---------- */
 function tj(t,on){if(!on)return esc(t.replace(/\[[a-z]+(?::\d+)?\[([^\]]*)\]/g,"$1"));
  return esc(t).replace(/\[([a-z])(?::\d+)?\[([^\]]*)\]/g,(m,c,x)=>TAJ[c]&&!"shl".includes(c)?`<span class="tj tj-${c}" onclick="ruleTip(event,'${c}')">${x}</span>`:`<span class="tj-${c}">${x}</span>`)}
+function ruleStrip(t){const seen=[];(t.match(/\[([a-z])(?::\d+)?\[/g)||[]).forEach(m=>{const c=m[1];if(TAJ[c]&&!"shl".includes(c)&&!seen.includes(c))seen.push(c)});
+ return seen.length?`<div class="rstrip"><small>أحكام التجويد في هذه الآية:</small>${seen.map(c=>`<span class="rchip" style="--c:${TAJ[c][1]}" onclick="flashRule('${c}')">${TAJ[c][0]}</span>`).join("")}</div>`:`<div class="rstrip"><small>لا توجد أحكام ملوّنة في هذه الآية</small></div>`}
+function flashRule(c){document.querySelectorAll("#stage .tj-"+c).forEach(e=>{e.classList.remove("hl");void e.offsetWidth;e.classList.add("hl")})}
 function ruleTip(e,c){e.stopPropagation();let t=$("#tip");if(!t){t=document.createElement("div");t.id="tip";document.body.append(t)}
- t.textContent=TAJ[c][0];t.style.background=TAJ[c][1];const r=e.target.getBoundingClientRect();t.style.top=(window.scrollY+r.top-44)+"px";t.style.left=Math.max(8,Math.min(innerWidth-170,r.left-60))+"px";t.className="show";clearTimeout(t._t);t._t=setTimeout(()=>t.className="",2200)}
+ t.textContent=TAJ[c][0];t.style.background=TAJ[c][1];const r=e.target.getBoundingClientRect();t.style.top=(window.scrollY+r.top-44)+"px";t.style.left=Math.max(8,Math.min(innerWidth-170,r.left-60))+"px";t.className="show";clearTimeout(t._t);t._t=setTimeout(()=>t.className="",3500)}
 /* ---------- reader: one ayah at a time ---------- */
 const cache={};
 async function loadSurah(n){if(!cache[n])cache[n]=await jget(`surah/${n}/quran-tajweed`);return cache[n]}
@@ -128,7 +154,7 @@ function ayahHTML(d){const n=R.n,a=R.a,x=d.ayahs[a-1],on=LS.g("tj",true),rec=LS.
  <div class="ctrl"><button class="cb" onclick="step(-1)" ${a<=1?"disabled":""}>${svg("next",26)}</button><button class="cb big" id="pp" onclick="togglePlay()">${svg("play",34,"currentColor")}</button><button class="cb" onclick="step(1)" ${a>=R.max?"disabled":""}>${svg("prev",26)}</button></div>
  <div class="row chips"><button class="chip ${R.rep?"on":""}" onclick="R.rep=!R.rep;redraw()">${svg("repeat",16)} تكرار</button><button class="chip ${R.auto?"on":""}" onclick="toggleAuto()">قراءة متتابعة</button><button class="chip ${on?"on":""}" onclick="LS.s('tj',${!on});redraw()">ألوان التجويد</button>
  <button class="chip vid ${nv?"has":""}" onclick="ayahSheet()">${svg("video",16)} ${av.length?"فيديو لهذه الآية":nv?"فيديوهات السورة":"التفسير"}${nv?` <span class="cnt">${toAr(nv)}</span>`:""}</button></div>
- <div class="legend ${on?"":"hide"}">${TAJ_LEGEND.map(l=>`<span style="color:${l[2]}">● ${l[1]}</span>`).join("")}</div>
+ ${on?ruleStrip(t):""}
  <button class="btn ${done?"alt":""}" onclick="iRead()">${done?"قرأتها من قبل":"أنا قرأتها وأتقنتها"}</button>
  <div class="card"><div class="row"><select id="rec" style="flex:1">${RECITERS.map(r=>`<option value="${r.id}" ${r.id==rec?"selected":""}>${r.n}</option>`).join("")}</select><input id="jmp" type="number" min="1" max="${R.max}" placeholder="اذهب لآية" style="width:110px" onchange="jump(this.value)"></div></div>`}
 async function drawAyah(d,anim){d=d||await loadSurah(R.n);const rb=$("#rb");rb.className="";rb.innerHTML=ayahHTML(d);if(anim){const s=$("#stage");s.classList.add(anim)}
@@ -199,10 +225,12 @@ function adminView(){const l=R.reqs||[],f=R.af||"الكل",tab=R.at||"req";
  const vis=l.filter(r=>f=="الكل"||r.st==f);
  view("لوحة المدير",`<div class="tabs2"><button class="${tab=="req"?"on":""}" onclick="R.at='req';adminView()">طلبات المعلمين (${toAr(l.length)})</button><button class="${tab=="ct"?"on":""}" onclick="R.at='ct';adminView()">إدارة المحتوى</button></div>`+(R.reqErr?`<div class="card" style="color:#c62828">خطأ: ${esc(R.reqErr)}</div>`:"")+(tab=="req"?
  `<div class="row chips">${["الكل","جديد","تم التواصل","تم التعيين","مغلق"].map(s=>`<button class="chip ${f==s?"on":""}" onclick="R.af='${s}';adminView()">${s}</button>`).join("")}<button class="chip" onclick="admin()">تحديث</button></div>`+
- (vis.length?vis.map(r=>`<div class="req" onclick="go('adminreq/${r.id}')"><div class="gl">${esc(r.name[0]||"؟")}</div><div style="flex:1"><b>${esc(r.name)}</b><small>${esc(r.age)} سنة · ${esc(r.g)} · ${esc(r.lv)}</small><small>يحفظ: ${esc(r.mem)}</small></div><span class="st st-${r.st=="جديد"?"n":r.st=="مغلق"?"c":"o"}">${r.st}</span></div>`).join(""):`<div class="card">لا توجد طلبات.</div>`):contentAdmin()),null);$("#tabs").innerHTML=""}
+ (vis.length?vis.map(r=>`<div class="req" onclick="go('adminreq/${r.id}')"><div class="gl">${esc(r.name[0]||"؟")}</div><div style="flex:1"><b>${esc(r.name)}</b><small>${esc(r.age)} سنة · ${esc(r.g)} · ${esc(r.lv)}</small><small>يحفظ: ${esc(r.mem)}</small><small dir="ltr" style="text-align:right">${esc(r.ph)}</small></div><span class="act" onclick="event.stopPropagation()"><a class="ic wa" href="${waLink(r.ph)}" target="_blank" rel="noopener">${svg("wa",20,"currentColor")}</a><a class="ic tel" href="tel:${telNum(r.ph)}">${svg("phone",20,"currentColor")}</a></span><span class="st st-${r.st=="جديد"?"n":r.st=="مغلق"?"c":"o"}">${r.st}</span></div>`).join(""):`<div class="card">لا توجد طلبات.</div>`):contentAdmin()),null);$("#tabs").innerHTML=""}
+function telNum(p){return String(p||"").replace(/[^\d+]/g,"")}
+function waLink(p){let d=String(p||"").replace(/\D/g,"");if(d.startsWith("00"))d=d.slice(2);else if(d.length==8)d="968"+d;else if(d.startsWith("0"))d="968"+d.slice(1);return "https://wa.me/"+d}
 async function reqDetail(id){if(!R.reqs)await loadReqs();const r=(R.reqs||[]).find(x=>x.id==id);if(!r)return admin();
- view("تفاصيل الطلب",`<div class="card"><h2>${esc(r.name)}</h2><table><tr><th>السن</th><td>${esc(r.age)}</td></tr><tr><th>النوع</th><td>${esc(r.g)}</td></tr><tr><th>حافظ لحد</th><td>${esc(r.mem)}</td></tr><tr><th>المستوى</th><td>${esc(r.lv)}</td></tr><tr><th>الهاتف</th><td dir="ltr" style="text-align:right">${esc(r.ph)}</td></tr><tr><th>ملاحظات الطالب</th><td>${esc(r.nt||"-")}</td></tr><tr><th>وقت الطلب</th><td>${esc(r.at)}</td></tr></table>
- <a class="btn" style="display:block;text-align:center;text-decoration:none;margin-top:10px" href="https://wa.me/${esc(r.ph.replace(/\D/g,""))}" target="_blank">تواصل عبر واتساب</a></div>
+ view("تفاصيل الطلب",`<div class="card"><h2>${esc(r.name)}</h2><table><tr><th>السن</th><td>${esc(r.age)}</td></tr><tr><th>النوع</th><td>${esc(r.g)}</td></tr><tr><th>حافظ لحد</th><td>${esc(r.mem)}</td></tr><tr><th>المستوى</th><td>${esc(r.lv)}</td></tr><tr><th>الهاتف</th><td><span dir="ltr">${esc(r.ph)}</span> <a class="ic wa" href="${waLink(r.ph)}" target="_blank" rel="noopener">${svg("wa",20,"currentColor")}</a> <a class="ic tel" href="tel:${telNum(r.ph)}">${svg("phone",20,"currentColor")}</a></td></tr><tr><th>ملاحظات الطالب</th><td>${esc(r.nt||"-")}</td></tr><tr><th>وقت الطلب</th><td>${esc(r.at)}</td></tr></table>
+ <a class="btn" style="display:block;text-align:center;text-decoration:none;margin-top:10px" href="${waLink(r.ph)}" target="_blank" rel="noopener">واتساب ${esc(r.name)}</a><a class="btn alt" style="display:block;text-align:center;text-decoration:none;margin-top:8px" href="tel:${telNum(r.ph)}">اتصال</a></div>
  <div class="card"><h2>إدارة الطلب</h2><select id="st">${["جديد","تم التواصل","تم التعيين","مغلق"].map(s=>`<option ${r.st==s?"selected":""}>${s}</option>`).join("")}</select><textarea id="nt" rows="3" placeholder="ملاحظات المدير (المعلم المعيّن، موعد الحلقة...)">${esc(r.note||"")}</textarea>
  <button class="btn" onclick="saveReq('${r.id}')">حفظ</button><button class="btn alt" style="color:#c62828;border-color:#c62828" onclick="delReq('${r.id}')">حذف الطلب</button></div>`,null);$("#tabs").innerHTML=""}
 async function saveReq(id){try{await SB.q("/rest/v1/requests?id=eq."+id,{m:"PATCH",h:{Prefer:"return=minimal"},b:{status:$("#st").value,note:$("#nt").value}});toast("تم الحفظ");setTimeout(()=>go("admin"),700)}catch(e){alert("تعذر الحفظ: "+e.message)}}
