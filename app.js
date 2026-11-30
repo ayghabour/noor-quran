@@ -282,7 +282,6 @@ async function addAyahVid(){const id=ytid($("#cu").value),a=+$("#ca").value;if(!
 async function delAyahVid(i){const v=CT().ayah[i];if(!v||!v.did)return;try{await SB.q("/rest/v1/ayah_videos?id=eq."+v.did,{m:"DELETE",h:{Prefer:"return=minimal"}});await loadContent();adminView()}catch(e){alert("تعذر الحذف: "+e.message)}}
 async function setLetterVid(){const id=ytid($("#clu").value);if(!id)return alert("رابط يوتيوب غير صحيح");try{await SB.q("/rest/v1/letter_videos?on_conflict=letter",{m:"POST",h:{Prefer:"resolution=merge-duplicates,return=minimal"},b:{letter:$("#cl").value,yt_id:id,title:$("#clt").value||"فيديو الحرف"}});await loadContent();toast("تم الحفظ")}catch(e){alert("تعذر الحفظ: "+e.message)}}
 async function resetLetterVid(){try{await SB.q("/rest/v1/letter_videos?letter=eq."+encodeURIComponent($("#cl").value),{m:"DELETE",h:{Prefer:"return=minimal"}});await loadContent();toast("تم الإرجاع")}catch(e){alert("تعذر: "+e.message)}}
-route();
 
 /* ---------- praise audio ---------- */
 function praiseAudio(){try{const a=new Audio(PRAISE_AUDIO[Math.floor(Math.random()*PRAISE_AUDIO.length)]);a.volume=1;a.play().catch(()=>{try{speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance("أحسنت يا بطل"),{lang:"ar"}))}catch(e){}})}catch(e){}}
@@ -511,3 +510,4 @@ async function certView(id){view("شهادة التقدير",`<div class="card">
 async function academyCard(){let v="";try{v=((await SB.q("/rest/v1/app_settings?select=v&k=eq.academy_name"))[0]||{}).v||""}catch(e){}
  return `<div class="card"><h2>اسم الأكاديمية على الشهادات</h2><input id="acn" value="${esc(v)}"><button class="btn" onclick="saveAcademy()">حفظ الاسم</button></div>`}
 async function saveAcademy(){try{await SB.q("/rest/v1/app_settings?k=eq.academy_name",{m:"PATCH",h:{Prefer:"return=minimal"},b:{v:$("#acn").value.trim()}});toast("تم حفظ الاسم")}catch(e){alert(e.message)}}
+route();
