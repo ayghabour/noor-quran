@@ -23,11 +23,15 @@ async function pullProg(){try{const r=await SB.q("/rest/v1/progress?select=data&
 const P0=()=>({pts:0,last:null,done:{},letters:[],vids:[],badges:[],streak:{d:"",c:0},teacher:0});
 async function loadContent(){try{const [a,l]=await Promise.all([SB.q("/rest/v1/ayah_videos?select=*&order=created_at"),SB.q("/rest/v1/letter_videos?select=*")]);const c={ayah:a.map(v=>({did:v.id,s:v.surah,a:v.ayah,id:v.yt_id,t:v.title,k:v.kind})),letters:{}};l.forEach(v=>c.letters[v.letter]={id:v.yt_id,t:v.title||"فيديو الحرف"});LS.s("content",c)}catch(e){console.warn("content",e.message)}}
 const level=p=>Math.floor(p/50)+1;
+const LVT=["نجم صغير","قارئ مجتهد","حافظ ناشئ","محب القرآن","قارئ ماهر","نور القرآن"],lvTitle=l=>LVT[Math.min(l-1,LVT.length-1)];
+const GOAL=3,today=()=>new Date().toDateString();
+function dayOf(p){if(!p.day||p.day.d!=today())p.day={d:today(),n:0,got:0};return p.day}
+function bumpDay(p){const d=dayOf(p);d.n++;if(d.n==GOAL){p.pts+=5;p.goals=(p.goals||0)+1;setTimeout(()=>{toast("حققت هدف اليوم! +٥ نقاط",true)},1200)}}
 const doneCount=p=>Object.values(p.done).reduce((a,b)=>a+b.length,0);
 function addPts(n){const p=P();p.pts+=n;saveP(p);checkBadges();}
 function touchStreak(p){const t=new Date().toDateString();if(p.streak.d!=t){const y=new Date(Date.now()-864e5).toDateString();p.streak.c=p.streak.d==y?p.streak.c+1:1;p.streak.d=t}}
-function checkBadges(){const p=P();touchStreak(p);const has=b=>p.badges.includes(b),n=doneCount(p),got=[];
- const t={first:n>=1,ten:n>=10,fifty:n>=50,surah:!!(surahs&&surahs.some(s=>(p.done[s.number]||[]).length>=s.numberOfAyahs)),streak3:p.streak.c>=3,letters5:p.letters.length>=5,letters28:p.letters.length>=28,vids3:p.vids.length>=3,pts100:p.pts>=100,teacher:p.teacher>0};
+function checkBadges(){const p=P();touchStreak(p);const lv=level(p.pts);if((p.lv||1)<lv){p.lv=lv;saveP(p);setTimeout(()=>toast("ارتفع مستواك! المستوى "+toAr(lv)+": "+lvTitle(lv),true),700)}else if(!p.lv){p.lv=lv}const has=b=>p.badges.includes(b),n=doneCount(p),got=[];
+ const t={first:n>=1,ten:n>=10,fifty:n>=50,surah:!!(surahs&&surahs.some(s=>(p.done[s.number]||[]).length>=s.numberOfAyahs)),streak3:p.streak.c>=3,letters5:p.letters.length>=5,letters28:p.letters.length>=28,vids3:p.vids.length>=3,pts100:p.pts>=100,teacher:p.teacher>0,quiz1:!!(p.quiz&&p.quiz.played>=1),quizp:!!(p.quiz&&p.quiz.perfect>=1),goal3:(p.goals||0)>=3};
  for(const k in t)if(t[k]&&!has(k)){p.badges.push(k);got.push(k)}
  saveP(p);got.forEach(k=>{const b=BADGES.find(x=>x[0]==k);toast("شارة جديدة: "+b[1],true)})}
 function toast(msg,big){let t=$("#toast");if(!t){t=document.createElement("div");t.id="toast";document.body.append(t)}
@@ -37,7 +41,7 @@ function confetti(){const c=document.createElement("div");c.className="confetti"
  for(let i=0;i<40;i++){const s=document.createElement("i");s.style.cssText=`left:${Math.random()*100}%;background:${cols[i%6]};animation-delay:${Math.random()*.4}s;animation-duration:${1.4+Math.random()}s`;c.append(s)}
  document.body.append(c);setTimeout(()=>c.remove(),2600)}
 const praise=()=>toast(PRAISE[Math.floor(Math.random()*PRAISE.length)].replace("{n}",user.name));
-function markAyah(s,a,pts){const p=P();p.done[s]=p.done[s]||[];if(!p.done[s].includes(a)){p.done[s].push(a);p.pts+=pts;saveP(p);
+function markAyah(s,a,pts){const p=P();p.done[s]=p.done[s]||[];if(!p.done[s].includes(a)){p.done[s].push(a);bumpDay(p);p.pts+=pts;saveP(p);
  const si=surahs&&surahs.find(x=>x.number==s);if(si&&p.done[s].length>=si.numberOfAyahs){addPts(20);toast("ما شاء الله! ختمت سورة "+si.name.replace(/^سُورَةُ\s*/,""),true)}else{if(p.pts%5==0||pts>1)praise()}checkBadges();return true}return false}
 function setLast(s,a){const p=P();p.last={s,a};saveP(p)}
 /* ---------- content (admin-managed) ---------- */
@@ -65,7 +69,7 @@ async function route(){
  if(!R.cl){R.cl=1;if(user.uid)loadContent().then(()=>{});}
  if(user.role=="admin"&&!["admin","adminreq","logout"].includes(r))return admin();
  await getSurahs().catch(()=>{});
- ({home,quran:()=>a=='list'?quranList():a=='mushaf'?mushaf(b?+b:(+LS.g('mpage',1)||1)):a?reader(+a,b?+b:null):quranChoose(),tafsir:()=>a?tafsirPage(+a):tafsirList(),tajweed:()=>a?lesson(a):tajList(),teacher,me:profile,admin,adminreq:()=>reqDetail(a)}[r]||home)()}
+ ({home,quran:()=>a=='list'?quranList():a=='mushaf'?mushaf(b?+b:(+LS.g('mpage',1)||1)):a?reader(+a,b?+b:null):quranChoose(),tafsir:()=>a?tafsirPage(+a):tafsirList(),tajweed:()=>a?lesson(a):tajList(),teacher,game,me:profile,admin,adminreq:()=>reqDetail(a)}[r]||home)()}
 window.onhashchange=()=>{closeSheet();route()};
 /* ---------- login ---------- */
 function login(adminMode){
@@ -92,6 +96,8 @@ function home(){const p=P(),l=p.last,si=l&&surahs&&surahs.find(x=>x.number==l.s)
  <div class="tile t2" onclick="go('tafsir')"><div class="ic">${svg("tafsir",34)}</div><b>التفسير واللطائف</b><small>تفسير وفيديوهات</small></div>
  <div class="tile t3" onclick="go('tajweed')"><div class="ic">${svg("tajweed",34)}</div><b>أحكام التجويد</b><small>المخارج حرفاً حرفاً</small></div>
  <div class="tile t4" onclick="go('teacher')"><div class="ic">${svg("teacher",34)}</div><b>اطلب معلماً</b><small>حلقة أونلاين</small></div></div>
+ <div class="card dgoal"><div class="row"><div class="gl">${svg("check",26)}</div><div style="flex:1"><b>هدف اليوم: ${toAr(Math.min(GOAL,(p.day&&p.day.d==today()?p.day.n:0)))} من ${toAr(GOAL)} آيات</b><div class="bar"><i style="width:${Math.min(100,(p.day&&p.day.d==today()?p.day.n:0)/GOAL*100)}%"></i></div><small>أكمل ${toAr(GOAL)} آيات اليوم وخذ ٥ نقاط هدية</small></div></div></div>
+ <div class="card goal" onclick="go('game')"><div class="row"><div class="gl">${svg("star",26)}</div><div style="flex:1"><b>تحدّي الكلمات</b><small>أي كلمة ناقصة في الآية؟ العب واجمع النجوم</small></div></div></div>
  <div class="card goal" onclick="go('me')"><div class="row"><div class="gl">${svg("trophy",28)}</div><div style="flex:1"><b>إنجازاتي</b><div class="bar"><i style="width:${Math.min(100,doneCount(p)*2)}%"></i></div><small>${toAr(doneCount(p))} آية · ${toAr(p.badges.length)} شارة من ${toAr(BADGES.length)}</small></div></div></div>`,"home")}
 /* ---------- quran list + ayah search ---------- */
 async function quranList(){const p=P();
@@ -212,10 +218,34 @@ function teacher(){view("طلب معلم أونلاين",`<div class="card"><h2>
   app.innerHTML=`<div class="ok"><div class="gl big" style="margin:auto">${svg("check",40)}</div><h2>تم إرسال طلبك</h2>سيتواصل معك المدير قريباً على الرقم ${esc(r.ph)}</div>`}}
 /* ---------- profile ---------- */
 function profile(){const p=P();const lv=level(p.pts),nxt=lv*50;
- view("نجومي",`<section class="hero small"><div class="gl big" style="margin:0 auto 8px;background:#ffffff26">${esc(user.name[0])}</div><div class="bism" style="font-size:26px">${esc(user.name)}</div><p>المستوى ${toAr(lv)}</p><div class="bar light"><i style="width:${(p.pts%50)/50*100}%"></i></div><small>${toAr(p.pts)} نقطة · باقي ${toAr(nxt-p.pts)} للمستوى التالي</small></section>
+ view("نجومي",`<section class="hero small"><div class="gl big" style="margin:0 auto 8px;background:#ffffff26">${esc(user.name[0])}</div><div class="bism" style="font-size:26px">${esc(user.name)}</div><p>المستوى ${toAr(lv)} · ${lvTitle(lv)}</p><div class="bar light"><i style="width:${(p.pts%50)/50*100}%"></i></div><small>${toAr(p.pts)} نقطة · باقي ${toAr(nxt-p.pts)} للمستوى التالي</small></section>
  <div class="stats"><div><b>${toAr(doneCount(p))}</b><small>آية</small></div><div><b>${toAr(p.letters.length)}</b><small>حرف</small></div><div><b>${toAr(p.vids.length)}</b><small>فيديو</small></div><div><b>${toAr(p.streak.c||0)}</b><small>يوم</small></div></div>
  <h2 class="sec">شاراتي</h2><div class="badges">${BADGES.map(b=>`<div class="bd ${p.badges.includes(b[0])?"on":""}"><div class="bi">${svg("star",30,p.badges.includes(b[0])?"currentColor":"none")}</div><b>${b[1]}</b><small>${b[2]}</small></div>`).join("")}</div>
  <h2 class="sec">تقدّمي في السور</h2>${surahs.filter(s=>(p.done[s.number]||[]).length).map(s=>{const d=p.done[s.number].length;return `<div class="surah" onclick="go('quran/${s.number}')"><div class="nm" style="flex:1">${s.name}<div class="bar sm"><i style="width:${Math.round(d/s.numberOfAyahs*100)}%"></i></div></div><small>${toAr(d)}/${toAr(s.numberOfAyahs)}</small></div>`}).join("")||"<div class='card'>ابدأ القراءة وستظهر سورك هنا.</div>"}`,"me")}
+
+/* ---------- word challenge ---------- */
+let G={};
+const DEF=[[1,2],[1,3],[1,4],[1,5],[1,6],[112,2],[112,3],[112,4],[108,2],[108,3],[114,2],[114,3],[110,2],[110,3]];
+function game(){const p=P();let pool=[];for(const s in p.done)(p.done[s]||[]).forEach(x=>{if(x>1||+s==1)pool.push([+s,x])});if(pool.length<5)pool=pool.concat(DEF);G={q:0,ok:0,n:5,pool,lock:false};nextQ()}
+async function nextQ(){view("تحدّي الكلمات",`<div class="card center">جاري التحضير...</div>`,"home");
+ for(let t=0;t<6;t++){const [s,a]=G.pool[Math.floor(Math.random()*G.pool.length)];let d;try{d=await loadSurah(s)}catch(e){return $("#app").innerHTML='<div class="card center">تعذر التحميل، تأكد من الإنترنت</div>'}
+  const ay=d.ayahs[a-1];if(!ay)continue;const words=ay.text.replace(/\[[a-z]+(?::\d+)?\[([^\]]*)\]/g,"$1").split(/\s+/).filter(w=>strip(w).length>0);if(words.length<3)continue;
+  const hi=Math.floor(Math.random()*words.length),right=words[hi],all=[];d.ayahs.forEach(y=>y.text.replace(/\[[a-z]+(?::\d+)?\[([^\]]*)\]/g,"$1").split(/\s+/).forEach(w=>{if(strip(w).length>1&&strip(w)!=strip(right)&&!all.some(z=>strip(z)==strip(w)))all.push(w)}));
+  if(all.length<2)continue;all.sort(()=>Math.random()-.5);const opts=[right,all[0],all[1]].sort(()=>Math.random()-.5);
+  G.cur={s,a,words,hi,right,opts};G.lock=false;return drawQ()}
+ go("home")}
+function drawQ(){const c=G.cur,si=surahs&&surahs.find(x=>x.number==c.s);
+ view("تحدّي الكلمات",`<div class="card center"><small>السؤال ${toAr(G.q+1)} من ${toAr(G.n)} · ${si?si.name:""} آية ${toAr(c.a)}</small><div class="bar sm"><i style="width:${G.q/G.n*100}%"></i></div>
+ <div class="qw">${c.words.map((w,i)=>i==c.hi?`<span class="blank" id="bl">؟؟؟</span>`:esc(w)).join(" ")}</div>
+ <button class="btn alt" onclick="qListen()">${svg("play",20,"currentColor")} استمع للآية</button></div>
+ <div class="opts">${c.opts.map((o,i)=>`<button class="btn opt" id="o${i}" onclick="pick(${i})">${esc(o)}</button>`).join("")}</div>`,"home")}
+function qListen(){const c=G.cur;audio.pause();audio.src=`https://everyayah.com/data/${LS.g("rec",RECITERS[0].id)}/${pad(c.s)}${pad(c.a)}.mp3`;audio.onended=null;audio.play().catch(()=>{})}
+function pick(i){if(G.lock)return;G.lock=true;const c=G.cur,ok=c.opts[i]==c.right,b=$("#o"+i);const bl=$("#bl");bl.textContent=c.right;bl.className="blank show";
+ if(ok){G.ok++;b.classList.add("good");addPts(2);toast("أحسنت يا "+user.name+"!")}else{b.classList.add("bad");c.opts.forEach((o,j)=>{if(o==c.right)$("#o"+j).classList.add("good")});toast("الكلمة الصحيحة: "+c.right)}
+ setTimeout(()=>{G.q++;if(G.q>=G.n)endQ();else nextQ()},1500)}
+function endQ(){const p=P();p.quiz=p.quiz||{played:0,perfect:0};p.quiz.played++;let bonus=0;if(G.ok==G.n){p.quiz.perfect++;bonus=5;p.pts+=5}saveP(p);checkBadges();hud();if(G.ok>=G.n-1)confetti();
+ const stars=G.ok>=G.n?3:G.ok>=3?2:G.ok>=1?1:0;
+ view("تحدّي الكلمات",`<div class="card center"><div class="stars">${[1,2,3].map(i=>`<span class="${i<=stars?"on":""}">${svg("star",44,i<=stars?"currentColor":"none")}</span>`).join("")}</div><h2>${G.ok==G.n?"ممتاز! كلها صح":G.ok>=3?"أحسنت!":"حاول مرة أخرى، ستنجح"}</h2><p>أجبت ${toAr(G.ok)} من ${toAr(G.n)} · +${toAr(G.ok*2+bonus)} نقطة</p><button class="btn" onclick="game()">العب مرة أخرى</button><button class="btn alt" onclick="go('home')">الرئيسية</button></div>`,"home")}
 /* ---------- admin ---------- */
 const mapReq=r=>({id:r.id,name:r.name||"",age:r.age,g:r.gender||"",mem:r.memorized||"",lv:r.level||"",ph:r.phone||"",nt:r.student_note||"",at:new Date(r.created_at).toLocaleString("ar"),st:r.status,note:r.note||"",by:r.by_name||""});
 async function loadReqs(){try{const r=await SB.q("/rest/v1/requests?select=*&order=created_at.desc");R.reqs=r.map(mapReq);R.reqErr=null}catch(e){R.reqErr=e.message;R.reqs=R.reqs||[]}}
