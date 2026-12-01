@@ -1221,3 +1221,6 @@ button.btn.opt.bad {
   font-weight: 600;
   word-break: break-word;
 }
+
+/* Tab rows wrap on small screens instead of scrolling sideways */
+.tabs2{flex-wrap:wrap}
