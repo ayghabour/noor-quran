@@ -23,53 +23,73 @@ export async function tchome() {
       `<div class="card"><h2>حسابك بانتظار موافقة المدير</h2><p>سيظهر لك كل شيء هنا بمجرد اعتماد حسابك. جرّب التحديث بعد قليل.</p><button class="btn" onclick="tchome()">تحديث</button></div>`,
       null,
     );
-  const tabs = `<div class="tabs2"><button class="${tab == "req" ? "on" : ""}" onclick="R.tt='req';tchome()">طلبات الطلاب</button><button class="${tab == "sch" ? "on" : ""}" onclick="R.tt='sch';tchome()">جدولي</button></div><button class="btn gold" onclick="go('chats')">محادثاتي مع الطلاب</button>`;
-  if (tab == "sch") {
-    let sl = [],
-      rp = [];
-    try {
-      sl = await SB.q("/rest/v1/chat_slots?select=id,chat_id,starts_at,chats(title)&status=eq.confirmed&order=starts_at.asc");
-      rp = await SB.q("/rest/v1/session_reports?select=slot_id");
-    } catch (e) {}
-    const done = new Set(rp.map((x) => x.slot_id)),
-      now = Date.now(),
-      miss = sl.filter((x) => new Date(x.starts_at).getTime() < now && !done.has(x.id));
-    return view(
-      "جدولي",
-      tabs +
-        (miss.length ? `<div class="card" style="border:2px solid #c62828"><b>مطلوب منك ${toAr(miss.length)} تقرير حصة</b></div>` : "") +
-        (sl.length
-          ? sl
-              .map((x) => {
-                const t = new Date(x.starts_at).getTime(),
-                  past = t < now;
-                return `<div class="req"><div style="flex:1"><b>${esc(x.chats ? x.chats.title : "")}</b><small>${fdt(x.starts_at)}</small></div>${past ? (done.has(x.id) ? `<span class="st st-c">تم التقرير ✓</span>` : `<button class="btn" style="width:auto;padding:8px 12px;background:#c62828" onclick="reportForm('${x.id}','${x.chat_id}')">اكتب التقرير</button>`) : `<button class="btn alt" style="width:auto;padding:8px 12px" onclick="go('chat/${x.chat_id}')">المحادثة</button>`}</div>`;
-              })
-              .join("")
-          : `<div class="card">لا توجد حصص مؤكدة بعد.</div>`),
-      null,
+  // One dashboard: what needs doing now, upcoming sessions, my students, new requests.
+  const safe = (pr) => pr.catch(() => []);
+  const [sl, rp, chats, reqs] = await Promise.all([
+    safe(SB.q("/rest/v1/chat_slots?select=id,chat_id,starts_at,started_at,closed_at,chats(title)&status=eq.confirmed&order=starts_at.asc")),
+    safe(SB.q("/rest/v1/session_reports?select=slot_id")),
+    safe(SB.q("/rest/v1/chats?select=id,title&order=created_at.desc")),
+    safe(rpc("open_requests")),
+  ]);
+  const done = new Set(rp.map((x) => x.slot_id)),
+    now = Date.now(),
+    end = (x) => (x.started_at ? new Date(x.started_at).getTime() : new Date(x.starts_at).getTime()) + 1800000,
+    live = sl.filter((x) => now >= new Date(x.starts_at).getTime() - 600000 && now <= end(x)),
+    miss = sl.filter((x) => new Date(x.starts_at).getTime() < now && !done.has(x.id) && now > end(x)),
+    next = sl.filter((x) => end(x) >= now).slice(0, 5);
+  const title = (x) => esc(x.chats ? x.chats.title.replace(/^المعلم .* والطالب /, "") : "");
+  const sec = (t, b) => `<h2 class="sec">${t}</h2>${b}`;
+  let h = "";
+  if (live.length || miss.length)
+    h += sec(
+      "⚡ مطلوب الآن",
+      live
+        .map(
+          (x) =>
+            `<div class="req"><div style="flex:1"><b>🎥 الحصة مفتوحة: ${title(x)}</b><small>${fdt(x.starts_at)}</small></div><button class="btn" style="width:auto;padding:8px 14px" onclick="go('chat/${x.chat_id}')">ادخل الحصة</button></div>`,
+        )
+        .join("") +
+        miss
+          .map(
+            (x) =>
+              `<div class="req" style="border:2px solid #c62828"><div style="flex:1"><b>📝 تقرير حصة ${title(x)}</b><small>${fdt(x.starts_at)}</small></div><button class="btn" style="width:auto;padding:8px 14px;background:#c62828" onclick="reportForm('${x.id}','${x.chat_id}')">اكتب التقرير</button></div>`,
+          )
+          .join(""),
     );
-  }
-  let l = [];
-  try {
-    l = await rpc("open_requests");
-  } catch (e) {
-    return view("المعلم", `<div class="card" style="color:#c62828">${esc(e.message)}</div>`, null);
-  }
-  view(
-    "طلبات الطلاب",
-    tabs +
-      `<h2 class="sec">طلبات أرسلها لك المدير (${toAr(l.length)})</h2>` +
-      (l.length
-        ? l
-            .map(
-              (r) =>
-                `<div class="req"><div class="gl">${esc((r.name || "؟")[0])}</div><div style="flex:1"><b>${esc(r.name)}</b><small>${esc(r.age)} سنة · ${esc(r.gender)} · ${esc(r.level)}</small><small>يحفظ: ${esc(r.memorized)}</small>${r.note ? `<small>${esc(r.note)}</small>` : ""}${slotsTxt(r.slots)}</div><button class="btn" style="width:auto;padding:8px 14px" onclick="acceptReq('${r.id}',this)">قبول</button></div>`,
-            )
-            .join("")
-        : `<div class="card">لا توجد طلبات الآن. عندما يرسل لك المدير طالباً سيظهر هنا، وأول معلم يقبل يصبح معلم الطالب.</div>`),
-    null,
+  h += sec(
+    "📅 حصصي القادمة",
+    next.length
+      ? next
+          .map(
+            (x) =>
+              `<div class="req" onclick="go('chat/${x.chat_id}')"><div style="flex:1"><b>${title(x)}</b><small>${fdt(x.starts_at)}${x.closed_at ? " · 🔒 أُغلقت" : ""}</small></div><span class="st">فتح</span></div>`,
+          )
+          .join("")
+      : `<div class="card">لا توجد حصص قادمة. اقترح موعداً من محادثة الطالب.</div>`,
   );
+  h += sec(
+    `👦 طلابي (${toAr(chats.length)})`,
+    chats.length
+      ? chats
+          .map(
+            (c) =>
+              `<div class="req" onclick="go('chat/${c.id}')"><div class="gl">${esc((c.title.replace(/^المعلم .* والطالب /, "") || "؟")[0])}</div><div style="flex:1"><b>${esc(c.title.replace(/^المعلم .* والطالب /, ""))}</b><small>محادثة · حصص · تقارير</small></div></div>`,
+          )
+          .join("")
+      : `<div class="card">لا يوجد طلاب بعد. اقبل طلباً من الأسفل.</div>`,
+  );
+  h += sec(
+    `📨 طلبات جديدة (${toAr(reqs.length)})`,
+    reqs.length
+      ? reqs
+          .map(
+            (r) =>
+              `<div class="req"><div class="gl">${esc((r.name || "؟")[0])}</div><div style="flex:1"><b>${esc(r.name)}</b><small>${esc(r.age)} سنة · ${esc(r.gender)} · ${esc(r.level)}</small><small>يحفظ: ${esc(r.memorized)}</small>${r.note ? `<small>${esc(r.note)}</small>` : ""}${slotsTxt(r.slots)}</div><button class="btn" style="width:auto;padding:8px 14px" onclick="acceptReq('${r.id}',this)">قبول</button></div>`,
+          )
+          .join("")
+      : `<div class="card">لا توجد طلبات الآن. عندما يرسل لك المدير طالباً سيظهر هنا، وأول معلم يقبل يصبح معلم الطالب.</div>`,
+  );
+  view("المعلم", h, null);
 }
 
 export async function acceptReq(id, b) {
