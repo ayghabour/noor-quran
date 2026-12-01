@@ -1,0 +1,9 @@
+/* Quick report form */
+.qr-row{margin:12px 0;display:block}
+.qr-row>b{display:block;margin-bottom:6px}
+.qr-rng{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.qr-rng select{flex:1 1 120px;min-width:0}
+.qr-rng input{width:74px;text-align:center}
+.qr-next{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#f6f1e1;border-radius:12px;padding:10px 12px;font-weight:700}
+.qr details summary{cursor:pointer;padding:6px 0}
+.qr .chips .chip.on{background:var(--g);color:#fff}
