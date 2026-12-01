@@ -15,6 +15,7 @@ import { tafsirList, tafsirPage } from "../features/tafsir/tafsir.js";
 import { lesson, tajList } from "../features/tajweed/tajweed.js";
 import { teacher } from "../features/student/student.js";
 import { game } from "../features/game/game.js";
+import { myCert } from "../features/celebrate/celebrate.js";
 import { certView } from "../features/certificate/certificate.js";
 import { joinRoute } from "../features/call/call.js";
 
@@ -57,6 +58,7 @@ export async function route() {
       chat: () => chatView(a),
       notifs: notifsView,
       cert: () => certView(a),
+      mycert: () => myCert(a),
       join: () => joinRoute(a),
     })[r] || home
   )();
