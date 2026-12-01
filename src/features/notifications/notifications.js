@@ -6,8 +6,11 @@ import { view } from "../../core/ui.js";
 
 export const NI = { msg: "💬", chat: "👨‍🏫", slot: "📅", report: "📝", cert: "🎓", req: "📨", offer: "📨", slots: "📅", teacher: "👤" };
 
-export async function bellPoll() {
+let lastBell = 0;
+export async function bellPoll(force) {
   if (!S.user || !S.user.uid) return;
+  if (!force && Date.now() - lastBell < 8000 && document.getElementById("bell")) return;
+  lastBell = Date.now();
   let b = document.getElementById("bell");
   if (!b) {
     b = document.createElement("button");
@@ -45,14 +48,14 @@ export async function notifsView() {
     null,
   );
   $("#tabs").innerHTML = "";
-  bellPoll();
+  bellPoll(true);
 }
 
 export async function openNotif(id, link) {
   try {
     await SB.q("/rest/v1/notifications?id=eq." + id, { m: "PATCH", h: { Prefer: "return=minimal" }, b: { read: true } });
   } catch (e) {}
-  bellPoll();
+  bellPoll(true);
   if (link) go(link);
 }
 
