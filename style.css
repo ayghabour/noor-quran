@@ -193,3 +193,9 @@ button.btn.opt.bad{background:#c62828;color:#fff;border-color:#c62828;animation:
 #cnote{position:absolute;bottom:84px;left:0;right:0;text-align:center;color:#ffffffcc;font-size:12px;padding:0 14px}
 #cperm{position:absolute;inset:0;background:#0b1f18ee;display:flex;align-items:center;justify-content:center;padding:20px;z-index:2}
 .wcomp[hidden],[hidden]{display:none!important}
+
+#tabs:empty{display:none}
+.cact{display:flex;gap:6px;padding:6px 8px;background:#f0f2f5;border-bottom:1px solid #e1e4e8}
+.cact button{flex:1;border:0;border-radius:18px;padding:9px 4px;font:inherit;font-size:14px;font-weight:700;background:#fff;color:#0b6b52;box-shadow:0 1px 3px #0002;cursor:pointer}
+.rep .rh{font-size:17px;font-weight:700;margin-bottom:2px}
+.rep .rw{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid #0001}.rep .rw span{color:#667;white-space:nowrap}.rep .rw b{text-align:left;font-weight:600;word-break:break-word}
