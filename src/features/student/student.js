@@ -1,7 +1,7 @@
 import { toast, view } from "../../core/ui.js";
 import { S } from "../../core/state.js";
 import { LEVELS } from "../../data/content.js";
-import { $, BLK, PASTMSG, app, hasContact, hasPast, svg } from "../../core/util.js";
+import { $, BLK, PASTMSG, app, fdt, hasContact, hasPast, svg } from "../../core/util.js";
 import { SB, rpc } from "../../core/api.js";
 import { P, checkBadges, saveP } from "../../core/progress.js";
 import { chatsView } from "../chat/chat.js";
@@ -77,4 +77,22 @@ export async function pickSlot(id, s) {
   } catch (e) {
     alert(e.message);
   }
+}
+
+// Home card for a student who already has a teacher: next session and a one-tap way in.
+export async function nextCard() {
+  if (!S.user || S.user.role != "student" || !S.user.uid) return;
+  try {
+    const [ch, sl] = await Promise.all([
+      SB.q("/rest/v1/chats?select=id&order=created_at.desc&limit=1"),
+      SB.q("/rest/v1/chat_slots?select=id,chat_id,starts_at,started_at&status=eq.confirmed&order=starts_at.asc"),
+    ]);
+    const el = $("#nextc");
+    if (!el || !ch.length) return;
+    const now = Date.now(),
+      end = (x) => (x.started_at ? +new Date(x.started_at) : +new Date(x.starts_at)) + 1800000,
+      up = sl.filter((x) => end(x) >= now)[0],
+      live = up && now >= +new Date(up.starts_at) - 600000;
+    el.innerHTML = `<div class="card"><h2>👨‍🏫 معلمي</h2>${up ? `<div class="slot"><span>${live ? "الحصة مفتوحة الآن" : "حصتك القادمة"}</span><span>${fdt(up.starts_at)}</span></div>` : ""}<button class="btn ${live ? "" : "alt"}" onclick="go('chat/${up ? up.chat_id : ch[0].id}')">${live ? "🎥 ادخل الحصة الآن" : "💬 محادثة المعلم والحصص"}</button></div>`;
+  } catch (e) {}
 }
