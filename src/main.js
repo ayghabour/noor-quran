@@ -17,6 +17,7 @@ import * as m15 from "./features/admin/requests.js";
 import * as m16 from "./features/admin/content.js";
 import * as m17 from "./features/teacher/home.js";
 import * as m18 from "./features/reports/reports.js";
+import * as m98 from "./features/celebrate/celebrate.js";
 import * as m99 from "./features/reports/form.js";
 import * as m19 from "./features/admin/users.js";
 import * as m20 from "./features/chat/chat.js";
@@ -49,6 +50,7 @@ Object.assign(
   m9,
   m10,
   m11,
+  m98,
   m99,
   m12,
   m13,
