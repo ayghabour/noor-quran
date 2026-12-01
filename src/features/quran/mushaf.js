@@ -4,6 +4,7 @@ import { jget } from "../../core/api.js";
 import { S } from "../../core/state.js";
 import { RECITERS, TAJ } from "../../data/content.js";
 import { go } from "../../core/router.js";
+import { celebrate } from "../celebrate/celebrate.js";
 import { recSrc } from "../admin/content.js";
 
 export async function mushaf(pg) {
@@ -35,6 +36,7 @@ export async function mushaf(pg) {
   $("#mb").innerHTML =
     `<div class="mnav"><button class="chip" onclick="go('quran/mushaf/${pg + 1}')" ${pg >= 604 ? "disabled" : ""}>‹ التالية</button><span>صفحة ${toAr(pg)} من ${toAr(604)}</span><button class="chip" onclick="go('quran/mushaf/${pg - 1}')" ${pg <= 1 ? "disabled" : ""}>السابقة ›</button></div>
  <div class="mpage">${h}</div>
+ <button class="btn gold" id="mdone" onclick="finishPage()">✅ أنهيت قراءة هذه الصفحة</button>
  <div class="ctrl"><button class="cb big" id="mpp" onclick="mToggle()">${svg("play", 34, "currentColor")}</button></div>
  <div class="card"><div class="row"><select id="rec" style="flex:1">${RECITERS.map((r) => `<option value="${r.id}" ${r.id == LS.g("rec", RECITERS[0].id) ? "selected" : ""}>${r.n}</option>`).join("")}</select><input id="jp" type="number" min="1" max="604" placeholder="رقم الصفحة" style="width:110px" onchange="go('quran/mushaf/'+this.value)"></div></div>`;
   $("#rec").onchange = (e) => LS.s("rec", e.target.value);
@@ -44,6 +46,7 @@ export function mPlay(i, usr) {
   if (!S.M.ay || i >= S.M.ay.length) {
     S.M.on = false;
     mPP(false);
+    if (usr !== 2 && S.M.ay && i >= S.M.ay.length) celebrate(`قراءة الصفحة ${toAr(S.M.pg)}`, "قراءة", `صفحة ${toAr(S.M.pg)}`);
     if (S.M.pg < 604 && usr !== 2 && S.M.cont) go("quran/mushaf/" + (S.M.pg + 1));
     return;
   }
@@ -121,4 +124,8 @@ export function ruleTip(e, c) {
   t.className = "show";
   clearTimeout(t._t);
   t._t = setTimeout(() => (t.className = ""), 3500);
+}
+
+export function finishPage() {
+  celebrate(`قراءة الصفحة ${toAr(S.M.pg)}`, "قراءة", `صفحة ${toAr(S.M.pg)}`);
 }
