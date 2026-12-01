@@ -34,7 +34,7 @@ export async function chatsView() {
                 `<div class="req" onclick="go('chat/${c.id}')"><div class="gl">💬</div><div style="flex:1"><b>${esc(c.title)}</b></div></div>`,
             )
             .join("")
-        : `<div class="card">لا توجد محادثات بعد. عندما يقبل معلم طلبك ستظهر هنا.</div>`),
+        : `<div class="card">${S.user.role == "supervisor" ? "لم يُعيَّن لك أي محادثة بعد. سيعيّن لك المدير مجموعات للإشراف." : "لا توجد محادثات بعد. عندما يقبل معلم طلبك ستظهر هنا."}</div>`),
     S.user.role == "student" ? "home" : null,
   );
   if (S.user.role == "admin") $("#tabs").innerHTML = "";
@@ -109,7 +109,7 @@ export async function chatView(id) {
     $("#epk").hidden = true;
     try {
       await SB.q("/rest/v1/chat_msgs", { m: "POST", h: { Prefer: "return=minimal" }, b: { chat_id: id, sender_id: S.user.uid, body: v } });
-      pollChat();
+      pollChat(true);
     } catch (e) {
       alert(/contact_blocked/.test(e.message) ? BLK : e.message);
     }
@@ -159,7 +159,7 @@ export async function chatView(id) {
       });
       $("#sd").value = "";
       S.CH.slots = "";
-      pollChat();
+      pollChat(true);
     } catch (e) {
       alert(/past_time/.test(e.message) ? PASTMSG : e.message);
     }
@@ -192,7 +192,7 @@ export async function chatView(id) {
     if (cp) cp.hidden = true;
   }
   if (S.user.role == "admin") svPanel();
-  await pollChat();
+  await pollChat(true);
   if (S.R.autoJoin) {
     const a = S.R.autoJoin;
     S.R.autoJoin = null;
@@ -207,7 +207,7 @@ export async function chatView(id) {
       return;
     }
     pollChat();
-  }, 3000);
+  }, 4000);
 }
 
 export function pickEmo(b) {
@@ -228,7 +228,7 @@ export function pickEmo(b) {
     try {
       await rpc("react", { mid: +b.dataset.id, e: em });
       S.CH.sig = "";
-      pollChat();
+      pollChat(true);
     } catch (x) {
       alert(x.message);
     }
@@ -273,14 +273,16 @@ export function renderMsgs(m, rd, anyRead) {
   return h || `<div class="wday"><span>ابدأ المحادثة بالسلام 🌙</span></div>`;
 }
 
-export async function pollChat() {
+export async function pollChat(force) {
   const id = S.CH.id;
   if (!id || !$("#msgs")) return;
+  if (document.hidden && !force) return;
   try {
-    const [m, rr] = await Promise.all([
-      SB.q(`/rest/v1/chat_msgs?select=id,sender_id,body,created_at,msg_reactions(user_id,emoji)&chat_id=eq.${id}&order=id.asc`),
+    let [m, rr] = await Promise.all([
+      SB.q(`/rest/v1/chat_msgs?select=id,sender_id,body,created_at,msg_reactions(user_id,emoji)&chat_id=eq.${id}&order=id.desc&limit=200`),
       SB.q(`/rest/v1/chat_reads?select=user_id,last_id&chat_id=eq.${id}`),
     ]);
+    m = m.reverse();
     const oth = rr.filter((x) => x.user_id != S.user.uid),
       rd = oth.reduce((a, x) => Math.max(a, x.last_id), 0),
       anyRead = oth.length > 0;
@@ -300,6 +302,8 @@ export async function pollChat() {
         rpc("mark_read", { cid: id, last: mx }).catch(() => {});
       }
     }
+    S.CH.n = (S.CH.n || 0) + 1;
+    if (!force && S.CH.n % 3 != 1) return;
     const s = await SB.q(
       `/rest/v1/chat_slots?select=id,starts_at,status,created_by,started_at,closed_at&chat_id=eq.${id}&order=starts_at.asc`,
     );
@@ -344,7 +348,7 @@ export async function confSlot(id) {
   try {
     await SB.q("/rest/v1/chat_slots?id=eq." + id, { m: "PATCH", h: { Prefer: "return=minimal" }, b: { status: "confirmed" } });
     S.CH.slots = "";
-    pollChat();
+    pollChat(true);
   } catch (e) {
     alert(
       /past_time/.test(e.message)
@@ -360,7 +364,7 @@ export async function delSlot(id) {
   try {
     await SB.q("/rest/v1/chat_slots?id=eq." + id, { m: "DELETE" });
     S.CH.slots = "";
-    pollChat();
+    pollChat(true);
   } catch (e) {
     alert(e.message);
   }
