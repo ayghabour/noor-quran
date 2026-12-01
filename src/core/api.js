@@ -7,7 +7,18 @@ export async function jget(u) {
 }
 
 export async function getSurahs() {
-  if (!S.surahs) S.surahs = await jget("surah");
+  if (!S.surahs) {
+    // The surah list never changes: cache it on the device so pages open instantly.
+    try {
+      S.surahs = JSON.parse(localStorage.getItem("surahs_v1"));
+    } catch (e) {}
+    if (!S.surahs || !S.surahs.length) {
+      S.surahs = await jget("surah");
+      try {
+        localStorage.setItem("surahs_v1", JSON.stringify(S.surahs));
+      } catch (e) {}
+    }
+  }
   return S.surahs;
 }
 
