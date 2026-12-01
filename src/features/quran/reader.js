@@ -128,6 +128,8 @@ export function toggleAuto() {
   redraw();
 }
 
+import { celebrate } from "../celebrate/celebrate.js";
+
 export function onEnd() {
   markAyah(S.R.n, S.R.a, 2);
   hud();
@@ -139,6 +141,10 @@ export function onEnd() {
     step(1);
   } else {
     setPP(false);
+    if (S.R.a >= S.R.max) {
+      const sn = (S.surahs || []).find((x) => x.number == S.R.n);
+      celebrate("قراءة سورة " + (sn ? sn.name.replace(/^سُورَةُ\s*/, "") : ""), "قراءة", sn ? sn.name.replace(/^سُورَةُ\s*/, "") : "");
+    }
     if (S.R.a < S.R.max)
       setTimeout(() => {
         const c = document.querySelector(".ctrl .cb:last-child");
