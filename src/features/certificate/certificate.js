@@ -45,25 +45,29 @@ export async function drawCert(c) {
   const f = c.student_gender == "أنثى";
   g.fillStyle = "#333";
   g.font = "500 36px Tajawal";
-  g.fillText("يشهد المعلم " + c.teacher_name + " ويتشرف بتكريم " + (f ? "الطالبة" : "الطالب"), 600, 375);
+  g.fillText((c.by || "يشهد المعلم " + c.teacher_name) + " ويتشرف بتكريم " + (f ? "الطالبة" : "الطالب"), 600, 375);
   g.fillStyle = "#0b6b4f";
   g.font = "700 84px Amiri";
   g.fillText(c.student_name, 600, 475);
   g.fillStyle = "#333";
   g.font = "500 36px Tajawal";
-  g.fillText(f ? "لتميّزها وإتمامها حفظ سورة" : "لتميّزه وإتمامه حفظ سورة", 600, 545);
+  g.fillText((f ? "لتميّزها وإتمامها " : "لتميّزه وإتمامه ") + (c.verb || "حفظ سورة"), 600, 545);
   g.fillStyle = "#b8860b";
   g.font = "700 76px Amiri";
   g.fillText(c.surah, 600, 630);
   g.fillStyle = "#0b6b4f";
   g.font = "500 32px Tajawal";
-  g.fillText("بارك الله فيك وجعلك من أهل القرآن، واصل بنفس الهمة يا بطل!", 600, 700);
+  g.fillText(
+    f ? "بارك الله فيكِ وجعلكِ من أهل القرآن، واصلي بنفس الهمة يا بطلة!" : "بارك الله فيك وجعلك من أهل القرآن، واصل بنفس الهمة يا بطل!",
+    600,
+    700,
+  );
   g.fillStyle = "#555";
   g.font = "26px Tajawal";
   g.textAlign = "left";
   g.fillText(new Date(c.created_at).toLocaleDateString("ar-EG", { year: "numeric", month: "long", day: "numeric" }), 110, 760);
   g.textAlign = "right";
-  g.fillText("المعلم: " + c.teacher_name, 1090, 760);
+  g.fillText(c.footer || "المعلم: " + c.teacher_name, 1090, 760);
   return cv.toDataURL("image/png");
 }
 
@@ -75,6 +79,10 @@ export async function certView(id) {
     c = (await SB.q("/rest/v1/certificates?select=*&id=eq." + id))[0];
   } catch (e) {}
   if (!c) return go("chats");
+  showCert(c);
+}
+
+export async function showCert(c) {
   const u = await drawCert(c);
   view(
     "شهادة التقدير",
