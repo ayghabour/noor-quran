@@ -59,6 +59,8 @@ export function dayOf(p) {
 export function bumpDay(p) {
   const d = dayOf(p);
   d.n++;
+  p.hist = p.hist || {};
+  p.hist[new Date().toISOString().slice(0, 10)] = d.n;
   if (d.n == GOAL) {
     p.pts += 5;
     p.goals = (p.goals || 0) + 1;
