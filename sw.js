@@ -1,5 +1,5 @@
 // Network-first service worker: always fresh when online, falls back to cache offline.
-const C = "noor-v16";
+const C = "noor-v18";
 const SHELL = ["./", "index.html", "icon.svg", "src/main.js", "src/styles/base.css", "src/styles/components.css"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(C).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
