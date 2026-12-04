@@ -6,6 +6,7 @@ import { loadContent } from "../../core/content.js";
 import { contentAdmin } from "./content.js";
 import { usersPanel } from "./users.js";
 import { reportsPanel } from "../reports/reports.js";
+import { subAdmin } from "../sub/sub.js";
 import { go } from "../../core/router.js";
 
 export const mapReq = (r) => ({
@@ -52,7 +53,7 @@ export function adminView() {
   const vis = l.filter((r) => f == "الكل" || r.st == f);
   view(
     "لوحة المدير",
-    `<button class="btn alt" onclick="go('chats')">كل المحادثات</button><div class="tabs2"><button class="${tab == "req" ? "on" : ""}" onclick="R.at='req';adminView()">طلبات المعلمين (${toAr(l.length)})</button><button class="${tab == "ct" ? "on" : ""}" onclick="R.at='ct';adminView()">إدارة المحتوى</button><button class="${tab == "tc" ? "on" : ""}" onclick="R.at='us';adminView()">المستخدمون</button><button class="${tab == "rp" ? "on" : ""}" onclick="R.at='rp';adminView()">التقارير</button></div>` +
+    `<button class="btn alt" onclick="go('chats')">كل المحادثات</button><div class="tabs2"><button class="${tab == "req" ? "on" : ""}" onclick="R.at='req';adminView()">طلبات المعلمين (${toAr(l.length)})</button><button class="${tab == "ct" ? "on" : ""}" onclick="R.at='ct';adminView()">إدارة المحتوى</button><button class="${tab == "tc" ? "on" : ""}" onclick="R.at='us';adminView()">المستخدمون</button><button class="${tab == "rp" ? "on" : ""}" onclick="R.at='rp';adminView()">التقارير</button><button class="${tab == "sb" ? "on" : ""}" onclick="R.at='sb';adminView()">الاشتراك</button></div>` +
       (S.R.reqErr ? `<div class="card" style="color:#c62828">خطأ: ${esc(S.R.reqErr)}</div>` : "") +
       (tab == "req"
         ? `<div class="row chips">${["الكل", "جديد", "تم التواصل", "تم التعيين", "مغلق"].map((s) => `<button class="chip ${f == s ? "on" : ""}" onclick="R.af='${s}';adminView()">${s}</button>`).join("")}<button class="chip" onclick="admin()">تحديث</button></div>` +
@@ -64,14 +65,14 @@ export function adminView() {
                 )
                 .join("")
             : `<div class="card">لا توجد طلبات.</div>`)
-        : tab == "us" || tab == "rp"
+        : tab == "us" || tab == "rp" || tab == "sb"
           ? `<div id="tcp" class="card">جاري التحميل...</div>`
           : contentAdmin()),
     null,
   );
   $("#tabs").innerHTML = "";
-  if (tab == "us" || tab == "rp")
-    (tab == "us" ? usersPanel() : reportsPanel()).then((h) => {
+  if (tab == "us" || tab == "rp" || tab == "sb")
+    (tab == "us" ? usersPanel() : tab == "rp" ? reportsPanel() : subAdmin()).then((h) => {
       const e = $("#tcp");
       if (e) e.outerHTML = h;
     });
