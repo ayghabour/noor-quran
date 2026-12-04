@@ -1224,3 +1224,20 @@ button.btn.opt.bad {
 
 /* Tab rows wrap on small screens instead of scrolling sideways */
 .tabs2{flex-wrap:wrap}
+
+/* progress dashboard */
+.dash .drow{display:flex;justify-content:space-around;gap:6px;margin-bottom:8px}
+.dring{position:relative;width:92px;height:92px}
+.dring .dr{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.dring .dr b{font-size:17px}.dring .dr small{font-size:11px}
+.dgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.dtile{background:#fff;border-radius:14px;padding:12px;text-align:center;box-shadow:0 2px 8px #0001;display:flex;flex-direction:column;gap:2px}
+.dtile b{font-size:26px}
+.dgrid2{display:grid;grid-template-columns:1fr;gap:10px}
+.dchip{border-radius:10px;padding:8px 10px;margin:5px 0;font-size:14px}
+.dchip.g{background:#e8f5e9;color:#1b5e20}.dchip.r{background:#fbe9e7;color:#bf360c}
+.dbars{display:flex;align-items:flex-end;gap:6px;height:110px;margin:8px 0}
+.dbars.sm{height:70px}
+.dbar{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
+.dbar i{width:100%;border-radius:6px 6px 0 0;display:block;min-height:4px}
+.dbar small{font-size:10px}
