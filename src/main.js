@@ -25,6 +25,7 @@ import * as m21 from "./features/call/call.js";
 import * as m22 from "./features/notifications/notifications.js";
 import * as m23 from "./features/certificate/certificate.js";
 import * as m24 from "./features/account/account.js";
+import * as m28 from "./features/sub/sub.js";
 import * as m25 from "./data/content.js";
 import * as m26 from "./data/videos.js";
 import * as m27 from "./core/state.js";
@@ -65,6 +66,7 @@ Object.assign(
   m22,
   m23,
   m24,
+  m28,
   m25,
   m26,
   m27,
@@ -83,10 +85,12 @@ for (const k of Object.keys(S_))
 if (location.search.includes("demo")) localStorage.setItem("user", JSON.stringify({ name: "أحمد", role: "student" }));
 $("#back").onclick = () => history.back();
 $("#logout").onclick = () => {
+  if (S.user && S.user.guest) return go("login");
   SB.signOut();
   S.user = null;
   LS.s("user", null);
-  go("login");
+  go("home");
+  route();
 };
 window.onhashchange = () => {
   closeSheet();
