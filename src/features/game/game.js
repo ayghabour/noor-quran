@@ -6,21 +6,53 @@ import { $, esc, strip, svg, toAr } from "../../core/util.js";
 import { go } from "../../core/router.js";
 import { praiseAudio, recSrc } from "../admin/content.js";
 
+// Starter pool across Juz Amma (plus Al-Fatiha) so guests get varied questions.
 export const DEF = [
   [1, 2],
   [1, 3],
   [1, 4],
   [1, 5],
   [1, 6],
+  [1, 7],
+  [93, 2],
+  [93, 3],
+  [94, 2],
+  [95, 2],
+  [95, 3],
+  [97, 2],
+  [97, 3],
+  [99, 2],
+  [99, 3],
+  [100, 2],
+  [100, 3],
+  [101, 2],
+  [102, 2],
+  [102, 3],
+  [103, 2],
+  [103, 3],
+  [104, 2],
+  [104, 3],
+  [105, 2],
+  [105, 3],
+  [106, 2],
+  [106, 3],
+  [107, 2],
+  [107, 3],
+  [108, 2],
+  [108, 3],
+  [109, 2],
+  [109, 3],
+  [110, 2],
+  [110, 3],
+  [111, 2],
+  [111, 3],
   [112, 2],
   [112, 3],
   [112, 4],
-  [108, 2],
-  [108, 3],
+  [113, 2],
+  [113, 3],
   [114, 2],
   [114, 3],
-  [110, 2],
-  [110, 3],
 ];
 
 export function game() {
@@ -31,7 +63,7 @@ export function game() {
       if (x > 1 || +s == 1) pool.push([+s, x]);
     });
   if (pool.length < 5) pool = pool.concat(DEF);
-  S.G = { q: 0, ok: 0, n: 5, pool, lock: false };
+  S.G = { q: 0, ok: 0, n: 5, pool, lock: false, used: {}, review: [] };
   nextQ();
 }
 
@@ -39,6 +71,7 @@ export async function nextQ() {
   view("تحدّي الكلمات", `<div class="card center">جاري التحضير...</div>`, "home");
   for (let t = 0; t < 6; t++) {
     const [s, a] = S.G.pool[Math.floor(Math.random() * S.G.pool.length)];
+    if (S.G.used[s + ":" + a]) continue;
     let d;
     try {
       d = await loadSurah(s);
@@ -66,6 +99,7 @@ export async function nextQ() {
     if (all.length < 2) continue;
     all.sort(() => Math.random() - 0.5);
     const opts = [right, all[0], all[1]].sort(() => Math.random() - 0.5);
+    S.G.used[s + ":" + a] = 1;
     S.G.cur = { s, a, words, hi, right, opts };
     S.G.lock = false;
     return drawQ();
@@ -116,6 +150,7 @@ export function pick(i) {
     });
     toast("الكلمة الصحيحة: " + c.right);
   }
+  S.G.review.push({ s: c.s, a: c.a, right: c.right, ok });
   setTimeout(() => {
     S.G.q++;
     if (S.G.q >= S.G.n) endQ();
@@ -138,9 +173,19 @@ export function endQ() {
   hud();
   if (S.G.ok >= S.G.n - 1) confetti();
   const stars = S.G.ok >= S.G.n ? 3 : S.G.ok >= 3 ? 2 : S.G.ok >= 1 ? 1 : 0;
+  const rev = S.G.review
+    .map((r) => {
+      const si = S.surahs && S.surahs.find((x) => x.number == r.s);
+      return `<div class="slot"><span>${si ? si.name.replace(/^سُورَةُ\s*/, "") : ""} آية ${toAr(r.a)}</span><span>${r.ok ? "✅" : "❌"} الكلمة: <b>${esc(r.right)}</b></span></div>`;
+    })
+    .join("");
+  const saveBtn =
+    S.user && S.user.guest
+      ? `<div class="card center" style="border:2px dashed #c9a227"><b>تقدّمك محفوظ على هذا الجهاز فقط</b><small>أنشئ حساباً مجانياً ليظهر تقدّمك على أي جهاز ويتابعه معلمك</small><button class="btn gold" onclick="login('stu')">💾 احفظ تقدّمي</button></div>`
+      : "";
   view(
     "تحدّي الكلمات",
-    `<div class="card center"><div class="stars">${[1, 2, 3].map((i) => `<span class="${i <= stars ? "on" : ""}">${svg("star", 44, i <= stars ? "currentColor" : "none")}</span>`).join("")}</div><h2>${S.G.ok == S.G.n ? "ممتاز! كلها صح" : S.G.ok >= 3 ? "أحسنت!" : "حاول مرة أخرى، ستنجح"}</h2><p>أجبت ${toAr(S.G.ok)} من ${toAr(S.G.n)} · +${toAr(S.G.ok * 2 + bonus)} نقطة</p><button class="btn" onclick="game()">العب مرة أخرى</button><button class="btn alt" onclick="go('home')">الرئيسية</button></div>`,
+    `<div class="card center"><div class="stars">${[1, 2, 3].map((i) => `<span class="${i <= stars ? "on" : ""}">${svg("star", 44, i <= stars ? "currentColor" : "none")}</span>`).join("")}</div><h2>${S.G.ok == S.G.n ? "ممتاز! كلها صح" : S.G.ok >= 3 ? "أحسنت!" : "حاول مرة أخرى، ستنجح"}</h2><p>أجبت ${toAr(S.G.ok)} من ${toAr(S.G.n)} · +${toAr(S.G.ok * 2 + bonus)} نقطة</p><button class="btn" onclick="game()">العب مرة أخرى</button><button class="btn alt" onclick="go('home')">الرئيسية</button></div>${saveBtn}<div class="card"><h2>الإجابات الصحيحة</h2>${rev}</div>`,
     "home",
   );
 }
