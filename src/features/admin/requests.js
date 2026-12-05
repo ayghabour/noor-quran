@@ -47,6 +47,7 @@ export async function admin() {
 }
 
 export function adminView() {
+  if (!S.user || S.user.role != "admin") return;
   const l = S.R.reqs || [],
     f = S.R.af || "الكل",
     tab = S.R.at || "req";
