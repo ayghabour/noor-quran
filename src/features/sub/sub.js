@@ -31,7 +31,7 @@ export async function subPage() {
             .join("")
         : `<div class="card center">ستُعلن باقات الاشتراك هنا قريباً بإذن الله.</div>`) +
       (d.w
-        ? `<a class="btn" style="display:block;text-align:center;text-decoration:none;background:#0b6b4f;color:#fff" href="${waLink(d.w)}" target="_blank" rel="noopener">${svg("wa", 20, "currentColor")} تواصل معنا واتساب للاشتراك</a>`
+        ? `<a class="btn" style="display:block;text-align:center;text-decoration:none;background:#0b6b4f;color:#fff" href="${waLink(d.w, "السلام عليكم، أريد الاشتراك في حلقات المعلم أونلاين في منصة نور القرآن")}" target="_blank" rel="noopener">${svg("wa", 20, "currentColor")} اشترك الآن عبر واتساب</a>`
         : "") +
       (d.n ? `<div class="card"><small style="white-space:pre-line">${esc(d.n)}</small></div>` : ""),
     "home",
