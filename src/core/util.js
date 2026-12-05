@@ -64,12 +64,13 @@ export function telNum(p) {
   return String(p || "").replace(/[^\d+]/g, "");
 }
 
-export function waLink(p) {
+export function waLink(p, text) {
   let d = String(p || "").replace(/\D/g, "");
   if (d.startsWith("00")) d = d.slice(2);
   else if (d.length == 8) d = "968" + d;
   else if (d.startsWith("0")) d = "968" + d.slice(1);
-  return "https://wa.me/" + d;
+  const t = text ? "?text=" + encodeURIComponent(text) : "";
+  return d ? "https://wa.me/" + d + t : "https://wa.me/" + t;
 }
 
 export const nowMin = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 16);

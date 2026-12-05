@@ -1,4 +1,4 @@
-import { API } from "./util.js";
+import { API, LS } from "./util.js";
 import { S } from "./state.js";
 
 export async function jget(u) {
@@ -80,7 +80,19 @@ export const SB = {
     try {
       return await SB.raw(path, o);
     } catch (e) {
-      if (e.status == 401 && (await SB.refresh())) return await SB.raw(path, o);
+      if (e.status == 401) {
+        if (await SB.refresh()) return await SB.raw(path, o);
+        // Session expired beyond refresh: drop it and send the user back to login
+        // instead of showing a raw "JWT expired" error.
+        if (S.user && !S.user.guest) {
+          SB.signOut();
+          S.user = null;
+          LS.s("user", null);
+          if (location.hash == "#login") window.onhashchange && window.onhashchange();
+          else location.hash = "login";
+          throw new Error("انتهت الجلسة، سجّل الدخول مرة أخرى");
+        }
+      }
       throw e;
     }
   },
