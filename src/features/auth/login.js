@@ -3,7 +3,7 @@ import { view } from "../../core/ui.js";
 import { SB, nameExists, rpc } from "../../core/api.js";
 import { S } from "../../core/state.js";
 import { go, nxt } from "../../core/router.js";
-import { P, pullProg, saveP, touchStreak } from "../../core/progress.js";
+import { P, PK, pullProg, saveP, touchStreak } from "../../core/progress.js";
 import { loadContent } from "../../core/content.js";
 
 export function login(mode) {
@@ -115,6 +115,9 @@ export function login(mode) {
     err("");
     S.user = { name: n, role: "student", uid: j.user.id };
     LS.s("user", S.user);
+    // Carry over progress the student collected as a guest on this device.
+    const gp = LS.g("prog_بطل", null);
+    if (gp && !LS.g(PK(), null) && (gp.pts || Object.keys(gp.done || {}).length || (gp.letters || []).length)) LS.s(PK(), gp);
     await pullProg();
     await loadContent();
     const pp = P();
