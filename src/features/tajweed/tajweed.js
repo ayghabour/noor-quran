@@ -40,6 +40,8 @@ export function makharij(l) {
   );
 }
 
+const LSEQ = AREAS.flatMap((a) => a[2]);
+
 export function letter(c) {
   const v = letterVid(c);
   if (!v) return toast("لا يوجد فيديو لهذا الحرف بعد");
@@ -52,7 +54,11 @@ export function letter(c) {
     saveP(p);
   }
   watched(v.id);
-  sheet(`<div class="lbig">${c}</div><h3>حرف ${LNAMES[c]}</h3>${vframe(v.id)}<small>${esc(v.t)}</small>`);
+  const i = LSEQ.indexOf(c),
+    nx = i >= 0 && i < LSEQ.length - 1 ? LSEQ[i + 1] : null,
+    pv = i > 0 ? LSEQ[i - 1] : null;
+  sheet(`<div class="lbig">${c}</div><h3>حرف ${LNAMES[c]}</h3>${vframe(v.id)}<small>${esc(v.t)}</small>
+ <div class="row" style="gap:8px;margin-top:8px">${pv ? `<button class="btn alt" style="flex:1" onclick="letter('${pv}')">${svg("next", 18)} حرف ${LNAMES[pv]}</button>` : ""}${nx ? `<button class="btn" style="flex:1" onclick="letter('${nx}')">الحرف التالي: ${LNAMES[nx]} ${svg("prev", 18)}</button>` : ""}</div>`);
   if (first) {
     checkBadges();
     hud();
