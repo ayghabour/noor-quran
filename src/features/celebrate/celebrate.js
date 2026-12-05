@@ -4,6 +4,7 @@ import { S } from "../../core/state.js";
 import { confetti, view } from "../../core/ui.js";
 import { $, esc } from "../../core/util.js";
 import { showCert } from "../certificate/certificate.js";
+import { login } from "../auth/login.js";
 
 export const isFemale = () => P().gender == "f";
 
@@ -47,10 +48,20 @@ export function celebrate(what, verb, label) {
   d.className = "celeb";
   d.innerHTML = `<div class="celeb-box"><div class="celeb-star">⭐</div><h2>${esc(praiseLine())}</h2>
    <p>${f ? "أتممتِ" : "أتممتَ"} ${esc(what)}</p>
-   <button class="btn gold" id="celeb-cert">🎓 شهادة تقدير</button><button class="btn alt" id="celeb-ok">${f ? "متابعة" : "متابعة"}</button></div>`;
+   <button class="btn gold" id="celeb-cert">🎓 شهادة تقدير</button><button class="btn alt" id="celeb-ok">${f ? "متابعة" : "متابعة"}</button>${
+     S.user && S.user.guest
+       ? `<button class="btn alt" id="celeb-save" style="border:2px dashed #c9a227">💾 احفظ تقدّمك بحساب مجاني</button>`
+       : ""
+   }</div>`;
   document.body.append(d);
   confetti();
   $("#celeb-ok").onclick = () => d.remove();
+  const sv = $("#celeb-save");
+  if (sv)
+    sv.onclick = () => {
+      d.remove();
+      login("stu");
+    };
   $("#celeb-cert").onclick = () => {
     d.remove();
     location.hash = "mycert/" + idx;
